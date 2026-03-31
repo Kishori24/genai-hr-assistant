@@ -1,0 +1,13 @@
+fastapi
+sqlalchemy
+openai
+asyncio
+uvicorn
+python-jose
+aiohttp
+pytest
+tests
+psycopg2-binary
+aiofiles
+cryptography
+pytest-asyncio

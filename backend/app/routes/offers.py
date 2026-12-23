@@ -171,7 +171,13 @@ def _employee(db, app):
         )
         .filter(
             Employee.organization_id == app.organization_id,
-            Employee.user_id == app.applicant_user_id,
+            (
+                Employee.user_id == app.applicant_user_id
+                if app.applicant_user_id
+                else (Employee.email == app.applicant_email)
+                & (Employee.user_id.isnot(None))
+                & (OrganizationMembership.user_id == Employee.user_id)
+            ),
             Employee.status == "active",
             OrganizationMembership.status == "active",
         )
@@ -232,6 +238,75 @@ def onboard(
         actor,
         plan_id,
     )
+
+
+@router.post(STAFF + "/response-link")
+def response_link(application_id: UUID, body: Decision, ctx=Depends(employee_context)):
+    from datetime import timedelta
+
+    from app.auth.jwt import create_access_token
+
+    db, m = ctx
+    if m.role not in ADMIN_ROLES:
+        raise HTTPException(403, "Administrator required.")
+    app = _application(db, m.organization_id, application_id, m.user_id)
+    row = _current(db, app, body.expected_revision)
+    if not row or _view(row)["status"] != "issued":
+        raise HTTPException(409, "No active issued offer.")
+    token = create_access_token(
+        {
+            "type": "offer_response",
+            "org": str(m.organization_id),
+            "application": str(application_id),
+            "revision": row.revision,
+        },
+        timedelta(hours=24),
+    )
+    _record_audit(
+        db,
+        m.organization_id,
+        m.user_id,
+        "offer.response_link",
+        "job_offer",
+        str(application_id),
+        {"revision": row.revision},
+    )
+    db.commit()
+    return {"token": token}
+
+
+class Reply(BaseModel):
+    token: str = Field(min_length=20, max_length=2048)
+    decision: Literal["accept", "decline"] | None = None
+
+
+@router.post("/offer-response")
+def offer_response(body: Reply, db=Depends(get_db)):
+    from app.auth.jwt import decode_token
+
+    payload = decode_token(body.token)
+    if not payload or payload.get("type") != "offer_response":
+        raise HTTPException(403, "Offer link invalid or expired.")
+    if db.get_bind().dialect.name == "sqlite":
+        db.execute(update(Offer).where(false()).values(revision=Offer.revision))
+    org = _lock_organization(db, UUID(payload["org"]))
+    if not org or not org.is_active:
+        raise HTTPException(404, "Offer unavailable.")
+    row = (
+        db.query(Offer)
+        .filter_by(organization_id=org.id, application_id=UUID(payload["application"]))
+        .with_for_update()
+        .first()
+    )
+    if (
+        not row
+        or row.revision != payload["revision"]
+        or _view(row)["status"] != "issued"
+    ):
+        raise HTTPException(409, "Offer expired, updated or already answered.")
+    if not body.decision:
+        return _view(row)
+    return _save(db, row, None, "accepted" if body.decision == "accept" else "declined")
 
 
 @router.post(STAFF + "/{action}")

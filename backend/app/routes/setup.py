@@ -68,7 +68,11 @@ class HRProfile(BaseModel):
 def _profile(member):
     if member.role not in STAFF_ROLES:
         raise HTTPException(403, "An HR, administrator or owner role is required.")
-    return member.hr_profile or {"revision": 0}
+    return {
+        k: v
+        for k, v in (member.hr_profile or {"revision": 0}).items()
+        if k in HRProfile.model_fields
+    } or {"revision": 0}
 
 
 @router.get("/hr-profile")
@@ -82,7 +86,7 @@ def save_profile(body: HRProfile, ctx=Depends(employee_write)):
     if _profile(member)["revision"] != body.revision:
         raise HTTPException(409, "Profile changed. Reload before editing.")
     saved = {**body.model_dump(), "revision": body.revision + 1}
-    member.hr_profile = saved
+    member.hr_profile = {**(member.hr_profile or {}), **saved}
     _record_audit(
         db,
         member.organization_id,

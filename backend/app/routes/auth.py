@@ -12,9 +12,9 @@ from app.auth import (
     create_access_token,
     create_refresh_token,
     decode_token,
-    hash_password,
-    verify_password,
 )
+from app.auth import dependencies as access
+from app.auth import hash_password, verify_password
 from app.auth.dependencies import get_current_user_id
 from app.models.password_reset_token import PasswordResetToken
 from app.models.user import User, UserRole
@@ -148,11 +148,34 @@ def _deliver_reset_email(to_email: str, reset_url: str, expires_minutes: int) ->
         logger.error("Password reset email delivery failed (%s)", type(exc).__name__)
 
 
+@router.get("/me")
+def identity(uid=Depends(get_current_user_id), db=Depends(get_db)):
+    user = db.get(User, uuid.UUID(uid))
+    return {
+        "user_id": user.id,
+        "id": user.id,
+        "full_name": user.full_name,
+        "email": user.email,
+        "updated_at": user.updated_at,
+    }
+
+
+def redeem(db, user, token):
+    from app.routes.organizations import accept_invitation
+    from app.schemas.organization import InvitationTokenRequest
+
+    if not token or len(token.strip()) < 16:
+        raise HTTPException(403, "Use a valid organization invitation to join Orgix.")
+    accept_invitation(InvitationTokenRequest(token=token), db, str(user.id))
+
+
 @router.post(
     "/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED
 )
 async def register(user_data: UserCreate, db: Session = Depends(get_db)):
     """Register a new user"""
+    if access.internal_only() and not user_data.invitation:
+        raise HTTPException(403, "Registration requires an organization invitation.")
     # Check if user exists
     existing_user = db.query(User).filter(User.email == user_data.email).first()
     if existing_user:
@@ -168,14 +191,38 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
         password_hash=hash_password(user_data.password),
         # Account role is assigned by the server; public registration cannot
         # elevate itself to an HR or admin account.
-        role=UserRole.CANDIDATE,
+        role=UserRole.HR if access.internal_only() else UserRole.CANDIDATE,
         is_active=True,
         is_verified=False,
     )
 
     db.add(new_user)
     try:
-        db.commit()
+        if access.internal_only():
+            db.info["registering"] = True
+            db.flush()
+            if user_data.organization_name:
+                from app.routes.organizations import create_organization
+                from app.schemas.organization import OrganizationCreate
+
+                name = user_data.organization_name.strip()
+                digest = hashlib.sha256(
+                    f"{new_user.email}\n{name}\n{user_data.invitation}".encode()
+                ).hexdigest()
+                if (
+                    len(name) < 2
+                    or len(user_data.invitation) < 32
+                    or time.time() >= settings.ORG_SETUP_EXPIRES
+                    or not secrets.compare_digest(settings.ORG_SETUP_DIGEST, digest)
+                ):
+                    raise HTTPException(
+                        403, "Organization setup authorization invalid or expired."
+                    )
+                create_organization(OrganizationCreate(name=name), db, str(new_user.id))
+            else:
+                redeem(db, new_user, user_data.invitation)
+        else:
+            db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="Email already registered")
@@ -202,6 +249,11 @@ async def login(credentials: UserLogin, db: Session = Depends(get_db)):
             detail="User account is inactive",
         )
 
+    joined = False
+    if access.internal_only() and not access.has_workspace(db, user):
+        joined = True
+        redeem(db, user, credentials.invitation)
+    access.require_workspace(db, user)
     user.last_login = datetime.utcnow()
     db.commit()
 
@@ -219,6 +271,7 @@ async def login(credentials: UserLogin, db: Session = Depends(get_db)):
     logger.info("User logged in: %s", user.id)
 
     return {
+        "joined": joined,
         "access_token": access_token,
         "refresh_token": refresh_token,
         "token_type": "bearer",
@@ -262,6 +315,7 @@ async def refresh_token(body: dict, db: Session = Depends(get_db)):
             detail="User not found",
         )
 
+    access.require_workspace(db, user)
     # Create new access token
     access_token = create_access_token(
         data={

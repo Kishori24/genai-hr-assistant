@@ -387,14 +387,6 @@ export function Analytics() {
       ) : (
         <div className="org-stats">
           <div className="box">
-            <small>Candidate skills (server)</small>
-            <strong>{profile.skills.length}</strong>
-          </div>
-          <div className="box">
-            <small>Experience years (server)</small>
-            <strong>{profile.experience_years}</strong>
-          </div>
-          <div className="box">
             <small>Local documents (browser)</small>
             <strong>{local.docs.length}</strong>
           </div>

@@ -210,7 +210,11 @@ def _serialize_staff_application(
     next_stage = ALLOWED_STAGE_TRANSITIONS.get(app_row.status)
     allowed = (
         app_row.status == JobApplicationStatus.SHORTLIST_REVIEW.value
-        and app_row.applicant_user_id not in (None, actor_id)
+        and app_row.applicant_user_id != actor_id
+        and (
+            app_row.applicant_user_id is not None
+            or app_row.consent_version.startswith("hr-v1.")
+        )
     )
     return StaffApplicationResponse(
         can_manage_interviews=allowed,
@@ -734,6 +738,13 @@ def transition_application_stage(
         )
     app_row, job = row
 
+    if (
+        app_row.applicant_user_id == actor.user_id
+        or db.query(User.id)
+        .filter_by(id=actor.user_id, email=app_row.applicant_email)
+        .first()
+    ):
+        raise HTTPException(403, "You cannot review your own application.")
     if app_row.revision != body.expected_revision:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

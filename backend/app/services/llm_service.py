@@ -31,7 +31,9 @@ class LLMService:
 
     def __init__(self):
         self.provider = settings.LLM_PROVIDER.lower()
-        self.model = settings.LLM_MODEL
+        self.model = (
+            "openai/gpt-oss-20b" if self.provider == "groq" else settings.LLM_MODEL
+        )
         self.openai_client = compatible_client(settings)
         self.anthropic_client = (
             AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
@@ -127,7 +129,14 @@ Return only the feedback text."""
                     {"role": "user", "content": prompt},
                 ],
                 max_tokens=max_tokens,
-                temperature=0.2,
+                **(
+                    {
+                        "reasoning_effort": "low",
+                        "extra_body": {"reasoning_format": "hidden"},
+                    }
+                    if self.provider == "groq"
+                    else {"temperature": 0.2}
+                ),
             )
             return response.choices[0].message.content or ""
 

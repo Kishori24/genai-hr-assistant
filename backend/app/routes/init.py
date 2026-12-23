@@ -28,6 +28,7 @@ from .payroll import router as payroll_router
 from .reporting import router as reporting_router
 from .setup import router as setup_router
 from .shifts import router as shifts_router
+from .talent import router as talent_router
 from .vault import router as vault_router
 from .workspace import router as workspace_router
 
@@ -63,5 +64,7 @@ api_router.include_router(onboarding_router)
 api_router.include_router(announcements_router)
 api_router.include_router(departments_router)
 api_router.include_router(governance_router)
+
+api_router.include_router(talent_router)
 
 __all__ = ["api_router"]

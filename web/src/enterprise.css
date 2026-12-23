@@ -1,0 +1,314 @@
+.space:not(.night) {
+  --bg: #f4f6fb;
+  --blue: #4338ca;
+  --tint: #edeefe;
+  --sub: #53627b;
+  --border: #dfe5ef;
+}
+.space.night {
+  --blue: #b0baff;
+  --tint: #2a3456;
+}
+.space aside details {
+  margin-bottom: 8px;
+}
+.space aside summary,
+.talent summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font-weight: 650;
+}
+.space aside summary {
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+.space aside details:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.space aside details button {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 9px;
+}
+.space aside button.selected {
+  box-shadow: inset 3px 0 var(--blue);
+}
+.space button {
+  transition:
+    background 0.16s,
+    box-shadow 0.16s,
+    transform 0.16s;
+}
+.space button:focus-visible,
+.space summary:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.space main h1 {
+  font-size: clamp(24px, 2.3vw, 32px);
+  letter-spacing: -0.04em;
+  line-height: 1.22;
+}
+.space main h2 {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+.space .box {
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 12px #14234505;
+  border-radius: 16px;
+}
+.talent {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.talent .box,
+.talent .row,
+.talent h1,
+.talent h2 {
+  margin: 0;
+}
+.talent .row,
+.talent .person,
+.talent .chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.talent .row {
+  justify-content: space-between;
+}
+.talent .fieldgrid,
+.talent .split,
+.talent .statgrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+}
+.talent .statgrid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.space .talent button.stat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  text-align: left;
+  padding: 16px;
+  gap: 7px;
+  color: var(--ink);
+  background: var(--paper);
+  white-space: normal;
+}
+.stat strong {
+  font-size: 26px;
+  line-height: 1.1;
+  grid-area: 1/1;
+}
+.stat svg {
+  color: var(--blue);
+  grid-area: 1/2;
+}
+.stat span {
+  grid-column: 1/-1;
+  color: var(--sub);
+  font-size: 12px;
+}
+.space .talent .stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px #4141b217;
+  border-color: var(--blue);
+}
+.space .talent .candidateRow,
+.space .hbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  width: 100%;
+  text-align: left;
+  gap: 12px;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--border);
+  text-transform: capitalize;
+  white-space: normal;
+}
+.space .hbar {
+  grid-template-columns: 1fr 1fr auto;
+  opacity: 1;
+}
+.space .talent .candidateRow[aria-pressed="true"] {
+  background: var(--tint);
+}
+.space .talentSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: min(100%, 265px);
+}
+.talent .monogram,
+.talent .ring,
+.talent .ring span {
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--blue);
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  flex: none;
+}
+.talent .ring {
+  width: 88px;
+  height: 88px;
+}
+.talent .ring span {
+  background: var(--paper);
+  width: 72px;
+  height: 72px;
+  font-size: 17px;
+}
+.talent .person,
+.talent .fieldgrid,
+.talent form label,
+.talent details,
+.talent .chips {
+  margin-block: 12px;
+}
+.talent form label {
+  display: block;
+  text-transform: capitalize;
+}
+.space .talent input[type="checkbox"] {
+  width: auto;
+}
+.space .chat article {
+  border: 1px solid var(--border);
+  padding: 12px 18px;
+  max-width: 90%;
+  width: fit-content;
+}
+.space .chat article.user {
+  margin-left: auto;
+  border-bottom-right-radius: 4px;
+}
+.space .thread :is(h1, h2, h3) {
+  font-size: 16px;
+  letter-spacing: 0;
+  margin: 12px 0 4px;
+}
+.space .chat article p {
+  margin: 5px 0;
+}
+.space .chat .intro {
+  max-width: 650px;
+  margin: auto;
+  padding: 20px 0;
+}
+.space .chat .intro .chips {
+  justify-content: center;
+}
+.space .chat .thread {
+  scrollbar-width: thin;
+}
+.space .skeleton {
+  background: linear-gradient(
+    110deg,
+    var(--paper) 30%,
+    var(--tint),
+    var(--paper) 70%
+  );
+  background-size: 300% 100%;
+  animation: loadOrg 1.6s infinite;
+  border-radius: 16px;
+  padding: 24px;
+}
+@keyframes loadOrg {
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (max-width: 1150px) {
+  .talent .statgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .talent .statgrid,
+  .space .talent .candidateRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .talent .row > * {
+    max-width: 100%;
+  }
+  .space .talent .stat {
+    padding: 10px;
+  }
+  .space .chat article {
+    max-width: 100%;
+  }
+  .space .talent .box {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.space .chips button.solid {
+  background: #4338ca;
+  color: white;
+  border-color: #4338ca;
+}
+.space .chips button.solid:hover {
+  background: #3730a3;
+}
+.space .talent .box + .box:not(.grid > .box),
+.space .talent .row + .box {
+  margin-top: 0;
+}
+.space .talent .talentSearch {
+  display: flex;
+  margin: 0;
+}
+.space .talent .talentSearch input {
+  margin: 0;
+}
+.space .talent .statgrid {
+  align-items: stretch;
+}
+.space .talent form input:not([type="checkbox"]),
+.space .talent form select {
+  display: block;
+  width: 100%;
+}
+@media (max-width: 650px) {
+  .space .chat .ask {
+    position: sticky;
+    bottom: 68px;
+    z-index: 2;
+    background: var(--paper);
+  }
+  .space .chat .intro {
+    padding: 10px 0;
+  }
+  .space .chat .intro > svg {
+    width: 46px;
+    height: 46px;
+    padding: 10px;
+  }
+  .space .chat .intro h2 {
+    font-size: 22px;
+  }
+  .space .chat .intro .chips {
+    gap: 6px;
+  }
+}

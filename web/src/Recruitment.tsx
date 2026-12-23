@@ -298,7 +298,7 @@ function parseOptionalInt(raw: string, label: string): number | null {
   return num;
 }
 
-export function RecruitmentPage() {
+export function RecruitmentPage({applications=false}:{applications?:boolean}) {
   const { activeOrg, orgsSupported, orgsLoading, go } = useSpace();
 
   if (!orgsSupported) {
@@ -361,15 +361,15 @@ export function RecruitmentPage() {
     );
   }
 
-  return <RecruitmentContent key={activeOrg.id} />;
+  return <RecruitmentContent applications={applications} key={activeOrg.id} />;
 }
 
-function RecruitmentContent() {
+function RecruitmentContent({applications}:{applications:boolean}) {
   const { activeOrg, api, refreshOrgs } = useSpace();
   const org = activeOrg!;
   const canReview = org.role === "owner" || org.role === "admin";
 
-  const [tab, setTab] = useState<"requisitions" | "applications">("requisitions");
+  const [tab, setTab] = useState<"requisitions" | "applications">(applications?"applications":"requisitions");
   const [data, setData] = useState<JobRequisitionList | null>(null);
   const [loading, setLoading] = useState(true);
   const [authLost, setAuthLost] = useState(false);
@@ -1615,7 +1615,7 @@ function PublicCareersBoardView({
           <small>CAREERS</small>
         </button>
         <button type="button" className="chips-btn" onClick={onExit}>
-          {signedIn ? "Back to workspace" : "Sign in"}
+          {signedIn ? "Back to workspace" : "Staff sign in"}
         </button>
       </header>
 
@@ -1714,28 +1714,7 @@ function PublicCareersBoardView({
 
                 <div className="careers-description">{detail.job.description}</div>
 
-                {detail.applications_enabled ? (
-                  <JobApplicationCard
-                    key={`${detail.organization.slug}:${detail.job.slug}:${userId || "anon"}`}
-                    orgSlug={detail.organization.slug}
-                    orgName={detail.organization.name}
-                    jobSlug={detail.job.slug}
-                    jobTitle={detail.job.title}
-                    signedIn={signedIn}
-                    token={token}
-                    profileReady={profileReady}
-                    onRequestAuth={onRequestAuth}
-                    onRequestCompleteProfile={onRequestCompleteProfile}
-                    onOpenMyApplications={onOpenMyApplications}
-                    onSessionExpired={onSessionExpired}
-                  />
-                ) : (
-                  <div className="careers-readonly-notice" role="status">
-                    <strong>Read-only opening:</strong> Online applications are not yet
-                    enabled in this release of Orgix. Please save or share this link for
-                    reference.
-                  </div>
-                )}
+                <p>Contact the hiring team directly to apply. Orgix accounts are for authorized staff.</p>
               </section>
             </>
           ) : null
@@ -1760,9 +1739,7 @@ function PublicCareersBoardView({
               <h1>Open roles at {board.organization.name}</h1>
               {board.organization.description && <p>{board.organization.description}</p>}
               <div className="careers-readonly-notice" role="status">
-                {board.applications_enabled
-                  ? "Browse published openings below. Sign in on any role to preview the limited fields you will share and submit an application."
-                  : "Read-only board showing published openings only. Online applications are planned for a future release."}
+                Published openings. Contact the hiring team for application instructions.
               </div>
             </section>
 

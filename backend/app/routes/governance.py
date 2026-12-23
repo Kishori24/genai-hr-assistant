@@ -97,7 +97,7 @@ async def provider_check(ctx=Depends(employee_context)):
     _require_admin(member)
     if not llm_service.is_configured():
         raise HTTPException(503, "No backend provider key is configured.")
-    if llm_service.provider not in {"openai", "local"}:
+    if llm_service.provider not in {"openai", "local", "groq"}:
         raise HTTPException(409, "This provider does not support the model check.")
     key = str(member.organization_id)
     db.close()

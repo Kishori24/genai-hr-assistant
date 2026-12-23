@@ -18,6 +18,8 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
+    organization_name: Optional[str] = Field(None, max_length=120)
+    invitation: Optional[str] = Field(None, max_length=512)
     password: str = Field(..., min_length=8, max_length=100)
 
     @field_validator("password")
@@ -45,6 +47,7 @@ class UserResponse(UserBase):
 
 
 class UserLogin(BaseModel):
+    invitation: Optional[str] = Field(None, max_length=512)
     email: EmailStr
     password: str
 

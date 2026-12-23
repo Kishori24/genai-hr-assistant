@@ -70,11 +70,9 @@ const MessageBody = memo(function MessageBody({
 });
 
 const prompts = [
-  "Generate Resume",
-  "Create JD",
-  "Interview Questions",
-  "Career Advice",
-  "Employee Policies",
+  "Draft a structured interview guide",
+  "Outline an onboarding plan",
+  "Write a leave policy FAQ",
 ];
 type Brief = {
   checked_at: string;
@@ -163,6 +161,28 @@ export default function Assistant({
     setPolicy(null);
     setShowActions(false);
     setInvite(null);
+    if (
+      activeOrg &&
+      canRunActions &&
+      /(?:today.*interviews?|interviews?.*today|recruitment (?:brief|summary|pipeline)|pending offers|candidates? awaiting review|upcoming interviews)/i.test(
+        inputText,
+      )
+    ) {
+      wait(true);
+      report("");
+      try {
+        const result = await api(
+          "/organizations/" + activeOrg.id + "/talent/brief",
+        );
+        setBrief(result);
+        set("");
+      } catch (e) {
+        report(errorText(e));
+      } finally {
+        wait(false);
+      }
+      return;
+    }
     if (/^(?:please\s+)?invite\b/i.test(inputText)) {
       if (!activeOrg || !canRunActions) {
         report(
@@ -307,7 +327,7 @@ export default function Assistant({
         );
       if (response.status === 503)
         throw Error(
-          "AI service unavailable. Ask the administrator to check provider configuration and capacity.",
+          "No hosted model is connected. Organization briefs and policy search are still available.",
         );
       if (response.status === 429)
         throw Error(
@@ -370,7 +390,8 @@ export default function Assistant({
   return (
     <div className="chat">
       <div className="row">
-        <h1>AI Assistant</h1>
+        <h1>Orgix AI</h1>
+        <button onClick={() => go("History")}>Chat history</button>
         <div className="chips" style={{ margin: 0 }}>
           {canRunActions && (
             <button
@@ -471,8 +492,11 @@ export default function Assistant({
       ) : !messages.length ? (
         <div className="intro">
           <Sparkles />
-          <h2>How can I help today?</h2>
-          <p>Choose a starting point or write your own question.</p>
+          <h2>What would you like to work on?</h2>
+          <p>
+            Search approved policies, check live activity or draft an HR
+            document.
+          </p>
           <div className="chips">
             {activeOrg && (
               <button disabled={busy} onClick={() => send("Daily brief")}>
@@ -485,6 +509,11 @@ export default function Assistant({
             {activeOrg && (
               <button onClick={() => go("HR Helpdesk")}>
                 Search company policies
+              </button>
+            )}
+            {canRunActions && (
+              <button onClick={() => send("Recruitment brief")}>
+                Recruitment brief
               </button>
             )}
             {prompts.map((p) => (
@@ -566,8 +595,8 @@ export default function Assistant({
         </button>
       </form>
       <small>
-        History stays in this browser. Messages go to the configured AI provider
-        when available.
+        Chats stay in this browser. Only submit information approved for
+        external processing.
       </small>
     </div>
   );

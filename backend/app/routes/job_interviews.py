@@ -87,16 +87,18 @@ def _application(db, org_id, app_id, actor_id):
     )
     if not row:
         raise HTTPException(404, "Application not found")
-    if row.applicant_user_id == actor_id:
+    if row.applicant_user_id == actor_id or (
+        row.applicant_user_id is None
+        and db.query(User.id).filter_by(id=actor_id, email=row.applicant_email).first()
+    ):
         raise HTTPException(
             403, "You cannot manage interviews for your own application."
         )
-    if (
-        row.status != JobApplicationStatus.SHORTLIST_REVIEW.value
-        or not row.applicant_user_id
+    if row.status != JobApplicationStatus.SHORTLIST_REVIEW.value or (
+        not row.applicant_user_id and not row.consent_version.startswith("hr-v1.")
     ):
         raise HTTPException(
-            409, "Interviews require a shortlisted applicant with an active account."
+            409, "Interviews require a shortlisted, consented applicant."
         )
     return row
 
@@ -111,6 +113,7 @@ def _eligible(db, application):
             OrganizationMembership.role.in_(STAFF_ROLES),
             User.is_active.is_(True),
             User.id != application.applicant_user_id,
+            User.email != application.applicant_email,
         )
     )
 
@@ -161,7 +164,7 @@ def _lock_application(db, org_id, application_id, uid, interviewer_id=None):
     app_id = _parse_uuid(application_id)
     application = _application(db, org.id, app_id, actor.user_id)
     applicant_id = application.applicant_user_id
-    users = {actor.user_id, applicant_id}
+    users = {actor.user_id, applicant_id} - {None}
     if interviewer_id:
         if not _eligible(db, application).filter(User.id == interviewer_id).first():
             raise HTTPException(
@@ -232,6 +235,8 @@ def _check_availability(db, application, body, starts_at, exclude_id):
             or_(
                 JobInterview.interviewer_user_id.in_(participants),
                 JobApplication.applicant_user_id.in_(participants),
+                (JobApplication.organization_id == application.organization_id)
+                & (JobApplication.applicant_email == application.applicant_email),
             ),
         )
     )

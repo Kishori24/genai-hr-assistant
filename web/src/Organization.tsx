@@ -72,9 +72,7 @@ export function OlderBackendNotice() {
     <Panel title="Server update required">
       <p>
         Organization, employee directory, and authorized AI actions are not yet
-        available on this backend server. Your personal Orgix workspace,
-        candidate profile, documents, and interview prep continue to work
-        normally.
+        available on this backend server. Contact your organization administrator to restore access.
       </p>
     </Panel>
   );
@@ -1390,7 +1388,7 @@ export function OrganizationPage() {
   );
 }
 
-function ProfessionalProfile({ orgId }: { orgId: string }) {
+export function ProfessionalProfile({ orgId }: { orgId: string }) {
   const { api } = useSpace();
   const path = `/organizations/${orgId}/setup/hr-profile`;
   const [profile, setProfile] = useState<{

@@ -47,17 +47,16 @@ import {
   errorText,
   progress,
 } from "./shared";
-import { Home, Recent } from "./Home";
-import { Documents, Profile, Resume } from "./Library";
+import { Recent } from "./Home";
+import { Documents } from "./Library";
 import { Analytics, Settings } from "./Preferences";
 import { EmployeesPage, OrganizationPage } from "./Organization";
-const MyApplicationsPage = lazy(() =>
-  import("./Recruitment").then((m) => ({ default: m.MyApplicationsPage })),
-);
+import { isStaffRole } from "./shared";
+const Talent = lazy(() => import("./Talent"));
 const RecruitmentPage = lazy(() =>
   import("./Recruitment").then((m) => ({ default: m.RecruitmentPage })),
 );
-import Interview from "./Interview";
+
 import Leave from "./Leave";
 import Attendance from "./Attendance";
 const Meetings = lazy(() => import("./Meetings"));
@@ -69,6 +68,7 @@ import Departments from "./Departments";
 const Governance = lazy(() => import("./Governance"));
 import Helpdesk from "./Helpdesk";
 import "./workspace.css";
+import "./enterprise.css";
 const Assistant = lazy(() => import("./Assistant"));
 const Assignments = lazy(() => import("./Assignments"));
 const Payroll = lazy(() => import("./Payroll"));
@@ -90,10 +90,12 @@ const pages = {
   Governance: ShieldCheck,
   "HR Helpdesk": MessagesSquare,
   Recruitment: ClipboardList,
-  "My Applications": FileCheck2,
+  Candidates: Users,
+  Assessments: FileCheck2,
+  Offers: BriefcaseBusiness,
   "AI Assistant": Sparkles,
   "Resume Analyzer": FileSearch,
-  "Interview Prep": Mic,
+  Interviews: Mic,
   "Job Description Generator": BriefcaseBusiness,
   Documents: Files,
   Analytics: ChartColumn,
@@ -101,27 +103,65 @@ const pages = {
   Profile: UserRound,
   Settings: Settings2,
 };
+const talentPages = [
+  "Recruitment",
+  "Candidates",
+  "Resume Analyzer",
+  "Interviews",
+  "Assessments",
+  "Offers",
+  "Job Description Generator",
+];
+const labels: Record<string, string> = {
+  Dashboard: "HR Dashboard",
+  "AI Assistant": "Orgix AI",
+  Announcements: "Notifications",
+  Recruitment: "Job Requisitions",
+  Employees: "Employee Directory",
+  Meetings: "HR Meetings",
+  Leave: "Leave Management",
+  Profile: "My HR Profile",
+  Interviews: "Interview Management",
+  Assessments: "Candidate Assessments",
+  Offers: "Offer Management",
+  "Resume Analyzer": "Resume Analysis",
+  History: "Chat history",
+  Assignments: "Performance & tasks",
+  "HR Helpdesk": "Company Policies & Helpdesk",
+};
 const sections: [string, (keyof typeof pages)[]][] = [
   ["Workspace", ["Dashboard", "AI Assistant", "Announcements", "Analytics"]],
   [
-    "People",
-    ["Organization", "Departments", "Employees", "Recruitment", "Onboarding"],
-  ],
-  ["My work", ["Assignments", "Attendance", "Leave", "Meetings", "Payroll"]],
-  [
-    "Support & privacy",
-    ["HR Helpdesk", "Grievances", "HR Vault", "Governance"],
-  ],
-  [
-    "Career",
+    "Talent acquisition",
     [
-      "My Applications",
-      "Resume Analyzer",
-      "Interview Prep",
+      "Recruitment",
       "Job Description Generator",
+      "Candidates",
+      "Resume Analyzer",
+      "Interviews",
+      "Assessments",
+      "Offers",
     ],
   ],
-  ["Personal", ["Documents", "History", "Profile", "Settings"]],
+  [
+    "Workforce",
+    [
+      "Employees",
+      "Onboarding",
+      "Departments",
+      "Attendance",
+      "Leave",
+      "Payroll",
+      "Assignments",
+      "Meetings",
+      "Grievances",
+    ],
+  ],
+  [
+    "Organization",
+    ["Organization", "HR Helpdesk", "HR Vault", "Governance", "Documents"],
+  ],
+  ["Account", ["Profile", "History", "Settings"]],
 ];
 const navItems = [
   ["Dashboard", "Home"],
@@ -517,8 +557,21 @@ export default function Workspace(props: Props) {
     ...local.docs.map((d) => d.file.name + " saved"),
     ...local.chats.map((c) => c.title),
   ].slice(0, 3);
+  const allowed = (n: string) =>
+    n in pages &&
+    (!talentPages.includes(n) || isStaffRole(activeOrg?.role)) &&
+    (n !== "Governance" ||
+      ["admin", "owner"].includes(activeOrg?.role || "")) &&
+    (!!activeOrg || ["Organization", "Settings"].includes(n));
+  const visiblePage = allowed(page)
+    ? page
+    : activeOrg
+      ? "Dashboard"
+      : "Organization";
   const matches = [
-    ...Object.keys(pages).map((name) => ({ name, open: () => go(name) })),
+    ...Object.keys(pages)
+      .filter(allowed)
+      .map((name) => ({ name: labels[name] || name, open: () => go(name) })),
     ...local.chats.map((c) => ({ name: c.title, open: () => ask("", c.id) })),
     ...local.docs.map((d) => ({
       name: d.file.name,
@@ -529,7 +582,7 @@ export default function Workspace(props: Props) {
     .slice(0, 10);
   const orgKey = activeOrg?.id || "none";
   const screens: Record<string, React.ReactNode> = {
-    Dashboard: <Home />,
+    Dashboard: <Talent key={orgKey} view="Dashboard" />,
     Organization: <OrganizationPage />,
     Employees: <EmployeesPage key={orgKey} />,
     Attendance: <Attendance key={orgKey + activityVisit} />,
@@ -560,18 +613,22 @@ export default function Workspace(props: Props) {
       />
     ),
     Recruitment: <RecruitmentPage key={orgKey} />,
-    "My Applications": <MyApplicationsPage key={profile.user_id} />,
+
     "AI Assistant": (
       <Assistant key={orgKey + ":" + chat.key} {...chatProps()} />
     ),
-    "Resume Analyzer": <Resume />,
-    "ATS Score": <Resume />,
-    "Interview Prep": <Interview />,
+    ...Object.fromEntries(
+      ["Candidates", "Resume Analyzer", "Assessments", "Profile"].map(
+        (name) => [name, <Talent key={orgKey + name} view={name} />],
+      ),
+    ),
+    Interviews: <RecruitmentPage key={orgKey + "i"} applications />,
+    Offers: <RecruitmentPage key={orgKey + "o"} applications />,
     "Job Description Generator": <Job />,
     Documents: <Documents />,
     Analytics: <Analytics key={orgKey} />,
     History: <Recent all />,
-    Profile: <Profile />,
+
     Settings: <Settings />,
   };
   function chatProps() {
@@ -592,7 +649,7 @@ export default function Workspace(props: Props) {
     .map((n) => n[0])
     .join("")
     .toUpperCase();
-  const pct = progress(profile, local);
+
   if (!ready) return <div className="skeleton">Loading Orgix…</div>;
   return (
     <Context.Provider
@@ -727,7 +784,7 @@ export default function Workspace(props: Props) {
                 {user.email}
                 {["Profile", "Settings"].map((n) => (
                   <button key={n} onClick={() => go(n)}>
-                    {n}
+                    {labels[n] || n}
                   </button>
                 ))}
                 <button onClick={handleLogout}>Log out</button>
@@ -768,37 +825,35 @@ export default function Workspace(props: Props) {
                 )}
               </div>
             )}
-            {sections.map(([heading, names]) => (
-              <Fragment key={heading}>
-                <small>{heading.toUpperCase()}</small>
-                {names.map((name) => {
-                  const Icon = pages[name];
-                  return (
-                    <button
-                      key={name}
-                      aria-current={page === name ? "page" : undefined}
-                      className={
-                        (page === "ATS Score" ? "Resume Analyzer" : page) ===
-                        name
-                          ? "selected"
-                          : ""
-                      }
-                      onClick={() => go(name)}
-                    >
-                      <Icon />
-                      {name}
-                    </button>
-                  );
-                })}
-              </Fragment>
-            ))}
-            <div className="meter">
-              <div className="row">
-                Profile completion <b>{pct}%</b>
-              </div>
-              <progress max="100" value={pct} />
-            </div>
-            <p className="org-tagline">{ORG_TAGLINE}</p>
+            {sections
+              .filter(([, names]) => names.some(allowed))
+              .map(([heading, names]) => (
+                <details key={heading} open>
+                  <summary>
+                    {heading}
+                    <ChevronDown size={13} />
+                  </summary>
+                  {names.filter(allowed).map((name) => {
+                    const Icon = pages[name];
+                    return (
+                      <button
+                        key={name}
+                        aria-current={page === name ? "page" : undefined}
+                        className={
+                          (page === "ATS Score" ? "Resume Analyzer" : page) ===
+                          name
+                            ? "selected"
+                            : ""
+                        }
+                        onClick={() => go(name)}
+                      >
+                        <Icon />
+                        {labels[name] || name}
+                      </button>
+                    );
+                  })}
+                </details>
+              ))}
             <button onClick={handleLogout}>
               <LogOut />
               Log out
@@ -813,24 +868,30 @@ export default function Workspace(props: Props) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
               >
-                {screens[page]}
+                {orgsLoading && !activeOrg ? (
+                  <div className="skeleton">Loading workspace?</div>
+                ) : (
+                  screens[visiblePage]
+                )}
               </motion.div>
             </Suspense>
           </main>
           <nav>
-            {navItems.map(([n, label]) => {
-              const Icon = pages[n];
-              return (
-                <button
-                  className={page === n ? "selected" : ""}
-                  key={n}
-                  onClick={() => go(n)}
-                >
-                  <Icon />
-                  {label}
-                </button>
-              );
-            })}
+            {navItems
+              .filter(([n]) => allowed(n))
+              .map(([n, label]) => {
+                const Icon = pages[n];
+                return (
+                  <button
+                    className={page === n ? "selected" : ""}
+                    key={n}
+                    onClick={() => go(n)}
+                  >
+                    <Icon />
+                    {label}
+                  </button>
+                );
+              })}
           </nav>
         </div>
       </MotionConfig>

@@ -36,7 +36,7 @@ export default function OfferPanel({
       action &&
       !window.confirm(
         action === "issue"
-          ? "Issue these terms to the candidate in their private portal?"
+          ? "Approve and issue these terms? Share a private response link separately."
           : "Confirm action: " + action + "?",
       )
     )
@@ -147,6 +147,35 @@ export default function OfferPanel({
                       </button>
                     )}
                   </>
+                )}
+                {admin && row.status === "issued" && (
+                  <button
+                    onClick={async () => {
+                      if (
+                        !confirm(
+                          "Create a 24-hour private link? Anyone with this link can read and respond. Send it only to the verified candidate.",
+                        )
+                      )
+                        return;
+                      try {
+                        const result = await api(url + "/response-link", {
+                          expected_revision: row.revision,
+                        });
+                        await navigator.clipboard.writeText(
+                          location.origin + "/#offer=" + result.token,
+                        );
+                        alert(
+                          "Private link copied. It expires after 24 hours or when the offer changes.",
+                        );
+                      } catch {
+                        setError(
+                          "Unable to copy the private response link. Check clipboard access and refresh.",
+                        );
+                      }
+                    }}
+                  >
+                    Copy private response link
+                  </button>
                 )}
                 {admin && ["issued", "expired"].includes(row.status) && (
                   <button disabled={busy} onClick={() => void run("withdraw")}>

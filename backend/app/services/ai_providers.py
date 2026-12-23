@@ -4,6 +4,7 @@ import httpx
 from openai import AsyncOpenAI
 
 COMPATIBLE = {
+    "groq": "GROQ_API_KEY",
     "openai": "OPENAI_API_KEY",
     "gemini": "GEMINI_API_KEY",
     "enterprise": "ENTERPRISE_AI_KEY",
@@ -28,6 +29,7 @@ def compatible_client(config):
     if provider == "openai":
         return AsyncOpenAI(api_key=key, max_retries=0, timeout=45)
     endpoint = {
+        "groq": "https://api.groq.com/openai/v1",
         "local": LOCAL_URL,
         "enterprise": config.ENTERPRISE_AI_URL,
         "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/",

@@ -278,37 +278,24 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
     let active = true
     let cleared = false
     setProfileLoaded(false)
-    request('/api/v1/candidates/profile/me', {}, token)
-      .then((profile) => {
+    request('/api/v1/auth/me', {}, token)
+      .then(identity => {
         if (!active) return
-        const cachedUser = userRef.current
-        if (!cachedUser || typeof profile?.user_id !== 'string' || !profile.user_id || cachedUser.id !== profile.user_id) {
-          cleared = true
+        if (!identity?.user_id || identity.user_id !== userRef.current?.id) {
+          cleared=true
           clearSession()
           setError('Session mismatch. Please sign in again.')
           return
         }
-        setCandidate(profile)
+        setCandidate({...identity,skills:[],experience_years:0})
       })
-      .catch((err: unknown) => {
+      .catch((err:unknown)=>{
         if (!active) return
-        if (err instanceof ApiError && err.status === 404) {
-          const cachedUser = userRef.current
-          const tokenSub = readTokenSub(token)
-          if (!cachedUser || !tokenSub || cachedUser.id !== tokenSub) {
-            cleared = true
-            clearSession()
-            setError('Session mismatch. Please sign in again.')
-            return
-          }
-          setCandidate(null)
-        } else if (err instanceof ApiError && err.status === 401) {
-          cleared = true
+        if(err instanceof ApiError && [401,403].includes(err.status)){
+          cleared=true
           clearSession()
-        } else {
-          setFailed(true)
-          setError('Unable to load your profile.')
-        }
+          setError('Sign in with your organization account or use an active invitation.')
+        } else {setFailed(true);setError('Unable to verify workspace access.')}
       })
       .finally(() => { if (active && !cleared) setProfileLoaded(true) })
     return () => { active = false }
@@ -354,13 +341,14 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
       if (mode === 'register') {
         await request('/api/v1/auth/register', {
           method: 'POST',
-          body: JSON.stringify({ email, password, full_name: form.get('name'), role: 'candidate' }),
+          body: JSON.stringify({ email, password, full_name: form.get('name'), invitation: pendingInviteToken || form.get('invitation'), organization_name:form.get('organization') || undefined }),
         })
       }
       const result = await request('/api/v1/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, invitation:pendingInviteToken || undefined }),
       })
+      if (result.joined || mode === "register") setPendingInviteToken("")
       const parsedUser = parseUser(result.user)
       if (typeof result.access_token !== 'string' || !result.access_token || !parsedUser) {
         throw new Error('Invalid sign-in response from server.')
@@ -375,55 +363,6 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
       setNotice('You are signed in.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function saveProfile(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setError('')
-    const form = new FormData(e.currentTarget)
-    const skills = String(form.get('skills') ?? '').split(',').map((skill) => skill.trim()).filter(Boolean)
-    if (skills.length > 50) {
-      setError('Enter up to 50 skills.')
-      return
-    }
-    const rawExperience = String(form.get('experience') ?? '').trim()
-    const experienceYears = rawExperience === '' ? 0 : Number(rawExperience)
-    if (!Number.isInteger(experienceYears) || experienceYears < 0 || experienceYears > 100) {
-      setError('Enter a whole number of years between 0 and 100.')
-      return
-    }
-    setBusy(true)
-    const profile = {
-      phone_number: form.get('phone'),
-      skills,
-      experience_years: experienceYears,
-      location: form.get('location'),
-      bio: form.get('bio'),
-    }
-    try {
-      const result = await request(
-        candidate ? '/api/v1/candidates/profile/me' : '/api/v1/candidates/profile',
-        { method: candidate ? 'PUT' : 'POST', body: JSON.stringify(profile) },
-        token,
-      )
-      const cachedUser = userRef.current
-      if (!cachedUser || typeof result?.user_id !== 'string' || !result.user_id || cachedUser.id !== result.user_id) {
-        clearSession()
-        setError('Session mismatch. Please sign in again.')
-        return
-      }
-      setCandidate(result)
-      setNotice('Profile saved successfully.')
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        clearSession()
-        setError('Session expired. Please sign in again.')
-      } else {
-        setError(err instanceof Error ? err.message : 'Unable to save profile')
-      }
     } finally {
       setBusy(false)
     }
@@ -554,7 +493,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
       <div className="hero-copy">
         <p className="eyebrow">ORGIX <span>•</span> HIRE SMARTER. MANAGE EFFORTLESSLY. WORK HUMANLY.</p>
         <h1>Make room for<br /><em>better work.</em></h1>
-        <p className="lede">A thoughtful workspace for organizations and the people who help teams thrive. Manage your employee directory, authorized HR actions, and candidate profile in one place.</p>
+        <p className="lede">One secure workspace for hiring teams and employees. Coordinate interviews, manage offers and support your workforce.</p>
         <div className="metrics"><div><b>01</b><small>ORG WORKSPACE</small></div><div><b>AI</b><small>AUDITED ACTIONS</small></div><div><b>∞</b><small>ROOM TO GROW</small></div></div>
       </div>
       <div className="panel">
@@ -576,7 +515,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
         </> : mode === 'forgot' && !token ? <>
           <div className="panel-head"><div><span className="step">ACCOUNT RECOVERY</span><h2>Reset your password.</h2><p>Enter your account email and we’ll send you a single-use reset link.</p></div><div className="spark">✧</div></div>
           <form onSubmit={forgotSubmit} className="form">
-            <label>EMAIL<input name="email" type="email" placeholder="you@company.com" autoComplete="email" required /></label>
+            <label>WORK EMAIL<input name="email" type="email" placeholder="you@company.com" autoComplete="email" required /></label>
             <button className="primary" disabled={busy}>{busy ? 'Please wait…' : 'Send reset link'} <span>↗</span></button>
           </form>
           {error && <p className="error" role="alert">{error}</p>}{notice && <p className="notice">{notice}</p>}
@@ -585,7 +524,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
           </div>
           <p className="secure">▣ &nbsp; Your information stays private and secure.</p>
         </> : !token ? <>
-          <div className="panel-head"><div><span className="step">WELCOME</span><h2>{mode === 'login' ? 'Good to see you.' : 'Join your workspace.'}</h2><p>{mode === 'login' ? 'Sign in to continue to your HR workspace.' : 'Create your account to get started.'}</p></div><div className="spark">✧</div></div>
+          <div className="panel-head"><div><span className="step">WELCOME</span><h2>{mode === 'login' ? 'Good to see you.' : 'Join your workspace.'}</h2><p>{mode === 'login' ? 'Sign in to continue to your HR workspace.' : 'Use your work invitation or a verified organization setup code.'}</p></div><div className="spark">✧</div></div>
           {pendingInviteToken && <p className="notice" role="status">Organization invitation detected. Sign in or create an account with the invited email to accept it.</p>}
           {pendingApplicationTarget && (
             <p className="notice" role="status">
@@ -595,10 +534,14 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
               </button>
             </p>
           )}
-          <div className="switch"><button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setNotice('') }}>Sign in</button><button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setError(''); setNotice('') }}>Create account</button></div>
+          <div className="switch"><button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setNotice('') }}>Sign in</button><button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setError(''); setNotice('') }}>Join or set up</button></div>
           <form onSubmit={authSubmit} className="form">
+            {mode==='register' && !pendingInviteToken && <>
+              <label>INVITATION OR SETUP CODE<input type="password" autoComplete="off" name="invitation" required minLength={16} maxLength={512}/></label>
+              <label>NEW ORGANIZATION <small>Only for owner setup codes</small><input name="organization" maxLength={120}/></label>
+            </>}
             {mode === 'register' && <label>FULL NAME<input name="name" placeholder="Your name" required minLength={1} maxLength={255} /></label>}
-            <label>EMAIL<input name="email" type="email" placeholder="you@company.com" autoComplete="email" required /></label>
+            <label>WORK EMAIL<input name="email" type="email" placeholder="you@company.com" autoComplete="email" required /></label>
             <label>PASSWORD<input name="password" type="password" placeholder="At least 8 characters" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={8} /></label>
             <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in to workspace' : 'Create your account'} <span>↗</span></button>
           </form>
@@ -606,21 +549,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
           {error && <p className="error">{error}</p>}{notice && <p className="notice">{notice}</p>}
           <p className="secure">▣ &nbsp; Your information stays private and secure.</p>
         </> : <>
-          <div className="panel-head"><div><span className="step">YOUR WORKSPACE</span><h2>Welcome, {user?.full_name?.split(' ')[0] || 'there'}.</h2><p>{pendingApplicationTarget ? 'Save your profile to return to the job opening.' : 'Complete your profile to open your dashboard.'}</p></div><button className="signout" onClick={signOut} disabled={busy}>Sign out</button></div>
-          {pendingInviteToken && <p className="notice" role="status">Save your profile to open Orgix and review your organization invitation.</p>}
-          {pendingApplicationTarget && (
-            <p className="notice" role="status">
-              Save your profile to return directly to the job opening and review the limited fields shared with the hiring team.
-            </p>
-          )}
-          <form onSubmit={saveProfile} className="form profile-form">
-            <label>SKILLS <small>COMMA SEPARATED · MAX 50</small><input name="skills" placeholder="People operations, recruiting, Python" defaultValue={candidate?.skills.join(', ') || ''} /></label>
-            <div className="two"><label>YEARS OF EXPERIENCE<input name="experience" type="number" min="0" max="100" step="1" defaultValue={candidate?.experience_years || 0} /></label><label>PHONE<input name="phone" type="tel" placeholder="Optional" defaultValue={candidate?.phone_number || ''} /></label></div>
-            <label>LOCATION<input name="location" placeholder="City, country" defaultValue={candidate?.location || ''} /></label>
-            <label>ABOUT YOU<textarea name="bio" rows={3} placeholder="A short introduction" defaultValue={candidate?.bio || ''} /></label>
-            <button className="primary" disabled={busy}>{busy ? 'Saving…' : candidate ? 'Update profile' : pendingApplicationTarget ? 'Save and return to opening' : 'Save and open dashboard'} <span>↗</span></button>
-          </form>
-          {error && <p className="error">{error}</p>}{notice && <p className="notice">{notice}</p>}
+          <button onClick={signOut}>Sign out</button>
         </>}
       </div>
     </section>

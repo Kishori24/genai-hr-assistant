@@ -1188,7 +1188,10 @@ def _lookup_valid_invitation(
             )
         )
         if expired.rowcount == 1:
-            db.commit()
+            if db.info.get("registering"):
+                db.rollback()
+            else:
+                db.commit()
         else:
             db.rollback()
             raise HTTPException(

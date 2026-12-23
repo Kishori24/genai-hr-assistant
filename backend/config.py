@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     DB_NAME: str = "genai_hr_db"
 
     # LLM Configuration
+    ORG_SETUP_DIGEST: str = ""
+    ORG_SETUP_EXPIRES: int = 0
+    GROQ_API_KEY: str = ""
     LLM_PROVIDER: str = "openai"
     LLM_MODEL: str = "gpt-4o-mini"
     OPENAI_API_KEY: str = ""
@@ -99,7 +102,14 @@ class Settings(BaseSettings):
         from urllib.parse import urlparse
 
         provider = self.LLM_PROVIDER.lower()
-        if provider not in {"openai", "anthropic", "gemini", "enterprise", "local"}:
+        if provider not in {
+            "openai",
+            "anthropic",
+            "gemini",
+            "enterprise",
+            "local",
+            "groq",
+        }:
             raise ValueError("Unsupported LLM_PROVIDER")
         if provider == "local" and (
             self.ENVIRONMENT.lower() != "development" or len(self.LOCAL_AI_TOKEN) < 32

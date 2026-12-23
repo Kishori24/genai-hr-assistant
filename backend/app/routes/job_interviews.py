@@ -94,8 +94,10 @@ def _application(db, org_id, app_id, actor_id):
         raise HTTPException(
             403, "You cannot manage interviews for your own application."
         )
-    if row.status != JobApplicationStatus.SHORTLIST_REVIEW.value or (
-        not row.applicant_user_id and not row.consent_version.startswith("hr-v1.")
+    if (
+        not row.consent_given
+        or row.status != JobApplicationStatus.SHORTLIST_REVIEW.value
+        or (not row.applicant_user_id and not row.consent_version.startswith("hr-v1."))
     ):
         raise HTTPException(
             409, "Interviews require a shortlisted, consented applicant."

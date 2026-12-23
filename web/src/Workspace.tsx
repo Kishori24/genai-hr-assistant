@@ -623,7 +623,7 @@ export default function Workspace(props: Props) {
       ),
     ),
     Interviews: <RecruitmentPage key={orgKey + "i"} applications />,
-    Offers: <RecruitmentPage key={orgKey + "o"} applications />,
+    Offers: <RecruitmentPage key={orgKey + "o"} offers applications />,
     "Job Description Generator": <Job />,
     Documents: <Documents />,
     Analytics: <Analytics key={orgKey} />,

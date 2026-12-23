@@ -517,7 +517,7 @@ export default function Talent({ view }: { view: string }) {
           </label>
         </div>
         {!items.length && <p>No matching applications in this organization.</p>}
-        {items.slice(0, dashboard ? 6 : 100).map((a) => (
+        {items.slice(0, dashboard ? 6 : undefined).map((a) => (
           <button
             key={a.id}
             className="candidateRow"
@@ -625,7 +625,7 @@ export default function Talent({ view }: { view: string }) {
           ))}
           <div className="chips">
             <button className="solid" onClick={() => go("Interviews")}>
-              Manage interviews & offers
+              Manage interviews
             </button>
             <button
               onClick={() =>
@@ -640,6 +640,59 @@ export default function Talent({ view }: { view: string }) {
             >
               Draft interview questions
             </button>
+            <button onClick={() => go("Offers")}>Review offers</button>
+            {current.rounds.some((r) => r.ratings.length > 0) &&
+              current.alignment && (
+                <details>
+                  <summary>Prepare interview review</summary>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const text = new FormData(e.currentTarget).get("notes");
+                      ask(
+                        "Summarize the supplied redacted interviewer evidence against the job criteria. Cite exact excerpts, distinguish missing information and suggest verification questions only. Do not assign scores, rank applicants or make a hiring decision.\n" +
+                          text,
+                      );
+                    }}
+                  >
+                    <label>
+                      Check and redact the evidence before sharing with the
+                      hosted model
+                      <textarea
+                        name="notes"
+                        rows={8}
+                        required
+                        maxLength={8000}
+                        defaultValue={[
+                          "Role: " + current.job + " v" + current.version,
+                          "Criteria: " +
+                            [
+                              ...current.alignment.matched,
+                              ...current.alignment.unverified,
+                            ].join(", "),
+                          ...current.rounds.map((r, i) =>
+                            r.evidence.length
+                              ? "Round " +
+                                (i + 1) +
+                                ": " +
+                                r.evidence.join(" / ")
+                              : "",
+                          ),
+                        ]
+                          .join("\n")
+                          .slice(0, 8000)}
+                      />
+                    </label>
+                    <label>
+                      <input type="checkbox" required /> Approved for external
+                      processing
+                    </label>
+                    <button className="solid">
+                      Summarize evidence with AI
+                    </button>
+                  </form>
+                </details>
+              )}
           </div>
           <small>
             Only an authorized human reviewer can advance an application.

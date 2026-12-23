@@ -81,6 +81,8 @@ def test_internal_gate_and_tracking(client, monkeypatch):
     hr, mid = join("hr")
     employee, _ = join("employee")
     path = base + "/talent"
+    assert client.get("/api/v1/candidates/profile/me", headers=owner).status_code == 410
+    assert client.get("/api/v1/applications/me", headers=owner).status_code == 410
     for denied in (employee, outsider):
         assert client.get(path + "/pipeline", headers=denied).status_code in (403, 404)
     assert client.get(path + "/identity", headers=employee).json()["role"] == "employee"
@@ -125,6 +127,26 @@ def test_internal_gate_and_tracking(client, monkeypatch):
         ).status_code
         == 409
     )
+    from app.services.llm_service import llm_service
+
+    async def quote(*args, **kwargs):
+        return {
+            "evidence": [
+                {"category": "skill", "quote": "SQL queries"},
+                {"category": "skill", "quote": "Invented credential"},
+            ]
+        }
+
+    monkeypatch.setattr(llm_service, "is_configured", lambda: True)
+    monkeypatch.setattr(llm_service, "complete_json", quote)
+    endpoint = path + "/applications/" + r.json()["ids"][0] + "/evidence"
+    data = dict(
+        text="Designed SQL queries for a synthetic demonstration.", consent=True
+    )
+    assert client.post(endpoint, headers=employee, json=data).status_code == 403
+    assert client.post(endpoint, headers=hr, json=data).json()["evidence"] == [
+        {"category": "skill", "quote": "SQL queries"}
+    ]
     url = _shortlist(client, base + "/applications/" + r.json()["ids"][0], hr)
     assert client.get(url.removesuffix("/interviews"), headers=hr).json()[
         "can_manage_interviews"

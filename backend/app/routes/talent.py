@@ -14,6 +14,7 @@ from app.models.offer import Offer
 from app.models.onboarding import OnboardingPlan
 from app.models.organization import Employee, Organization
 from app.models.reporting import ReportingLine
+from app.models.user import User
 from app.routes.employee_context import (
     active_employee,
     employee_context,
@@ -227,13 +228,18 @@ def pipeline(ctx=Depends(employee_context)):
     applications = []
     durations = []
     decisions = 0
+    email = db.get(User, m.user_id).email.casefold()
     for a in (
         rows(Application)
         .filter_by(consent_given=True)
         .order_by(Application.updated_at.desc())
     ):
         j = jobs.get(a.job_requisition_id)
-        if not j or a.applicant_user_id == m.user_id:
+        if (
+            not j
+            or a.applicant_user_id == m.user_id
+            or a.applicant_email.casefold() == email
+        ):
             continue
         o = offers.get(a.id)
         history = rounds.get(a.id, [])
@@ -373,7 +379,11 @@ async def extract(
         )
         .first()
     )
-    if not a or a.applicant_user_id == m.user_id:
+    if (
+        not a
+        or a.applicant_user_id == m.user_id
+        or a.applicant_email.casefold() == db.get(User, m.user_id).email.casefold()
+    ):
         raise HTTPException(404, "Application unavailable.")
     job = (
         db.query(Job)
@@ -390,6 +400,7 @@ async def extract(
         raise HTTPException(503, "No AI provider configured.")
     criteria = list(job.skills)
     rev = job.revision
+    a_org = m.organization_id
     user_id = str(m.user_id)
     db.close()
     chat_limiter.acquire(user_id)
@@ -400,7 +411,9 @@ async def extract(
             max_tokens=1600,
         )
         evidence = []
-        for item in result.get("evidence", [])[:30]:
+        if not isinstance(result.get("evidence"), list):
+            raise ValueError("Missing evidence array")
+        for item in result["evidence"][:30]:
             if not isinstance(item, dict):
                 continue
             category = item.get("category")
@@ -413,7 +426,30 @@ async def extract(
                 and q in body.text
             ):
                 evidence.append({"category": category, "quote": q})
+        # Revalidate membership and the job revision after external inference.
+        from app.routes.organizations import _get_org_and_membership
+
+        _, fresh = _get_org_and_membership(
+            db, str(a_org), user_id, allowed_roles=STAFF_ROLES
+        )
+        active_employee(db, a_org, fresh.user_id)
+        if (
+            not db.query(Job.id)
+            .join(Application, Application.job_requisition_id == Job.id)
+            .filter(
+                Job.organization_id == a_org,
+                Application.organization_id == a_org,
+                Application.id == application_id,
+                Application.consent_given.is_(True),
+                Job.revision == rev,
+                Job.status == "published",
+            )
+            .first()
+        ):
+            raise HTTPException(409, "Job or consent changed during analysis.")
         return {"revision": rev, "evidence": evidence}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(502, provider_error(e)) from None
     finally:

@@ -624,6 +624,14 @@ export function Job() {
             "\n\n## Required skills\n" +
             f.get("Required skills");
           set(t);
+          if (
+            (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
+            "ai"
+          )
+            ask(
+              "Write a clear inclusive job description from this brief. Preserve the supplied requirements, omit unknowns and avoid protected characteristics.\n" +
+                t,
+            );
         }}
       >
         <div className="grid">
@@ -641,7 +649,12 @@ export function Job() {
             </label>
           ))}
         </div>
-        <button className="solid">Generate draft</button>
+        <div className="chips">
+          <button type="submit" value="ai" className="solid">
+            Generate with Orgix AI
+          </button>
+          <button type="submit">Format without AI</button>
+        </div>
       </form>
       {text && (
         <>

@@ -298,7 +298,7 @@ function parseOptionalInt(raw: string, label: string): number | null {
   return num;
 }
 
-export function RecruitmentPage({applications=false}:{applications?:boolean}) {
+export function RecruitmentPage({applications=false,offers=false}:{applications?:boolean;offers?:boolean}) {
   const { activeOrg, orgsSupported, orgsLoading, go } = useSpace();
 
   if (!orgsSupported) {
@@ -361,10 +361,10 @@ export function RecruitmentPage({applications=false}:{applications?:boolean}) {
     );
   }
 
-  return <RecruitmentContent applications={applications} key={activeOrg.id} />;
+  return <RecruitmentContent offers={offers} applications={applications} key={activeOrg.id} />;
 }
 
-function RecruitmentContent({applications}:{applications:boolean}) {
+function RecruitmentContent({applications,offers}:{applications:boolean;offers:boolean}) {
   const { activeOrg, api, refreshOrgs } = useSpace();
   const org = activeOrg!;
   const canReview = org.role === "owner" || org.role === "admin";
@@ -798,14 +798,14 @@ function RecruitmentContent({applications}:{applications:boolean}) {
       <div className="rec-page">
         <div className="row">
           <div>
-            <h1>Recruitment</h1>
+            <h1>{offers?"Offer Management":"Interview Management"}</h1>
             <p className="rec-sub">
               Candidate applications &amp; human review queue for <strong>{org.name}</strong>.
             </p>
           </div>
         </div>
         {tabBar}
-        <StaffApplicationsPanel key={org.id} />
+        <StaffApplicationsPanel offers={offers} key={org.id} />
       </div>
     );
   }
@@ -2404,7 +2404,7 @@ export function MyApplicationsPage() {
 // Tenant-Scoped Staff Application Review Queue (Applied -> Screening -> Shortlist Review)
 // ---------------------------------------------------------------------------
 
-function StaffApplicationsPanel() {
+function StaffApplicationsPanel({offers}:{offers:boolean}) {
   const { activeOrg, api, refreshOrgs } = useSpace();
   const org = activeOrg!;
 
@@ -2414,7 +2414,7 @@ function StaffApplicationsPanel() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState(offers?"shortlist_review":"");
   const [jobFilter, setJobFilter] = useState("");
   const [page, setPage] = useState(0);
 
@@ -2700,7 +2700,7 @@ function StaffApplicationsPanel() {
                     </div>
                   </div>
                   {app.can_manage_interviews && <OfferPanel applicationId={app.id} staff/>}
-                  {app.can_manage_interviews && (
+                  {!offers && app.can_manage_interviews && (
                     <StaffInterviews
                       application={app}
                       onRefresh={load}

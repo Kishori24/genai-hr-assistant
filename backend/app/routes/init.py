@@ -1,4 +1,5 @@
-from fastapi import APIRouter
+from app.auth import dependencies as access
+from fastapi import APIRouter, Depends, HTTPException
 
 from .activity import router as activity_router
 from .applications import (
@@ -34,16 +35,32 @@ from .workspace import router as workspace_router
 
 api_router = APIRouter()
 
+
+def retired_personal_workflows():
+    if access.internal_only():
+        raise HTTPException(
+            410, "Candidate self-service is unavailable. Contact the hiring team."
+        )
+
+
 api_router.include_router(auth_router)
-api_router.include_router(candidates_router)
-api_router.include_router(interviews_router)
+api_router.include_router(
+    candidates_router, dependencies=[Depends(retired_personal_workflows)]
+)
+api_router.include_router(
+    interviews_router, dependencies=[Depends(retired_personal_workflows)]
+)
 api_router.include_router(workspace_router)
 api_router.include_router(organizations_router)
 api_router.include_router(invitations_router)
 api_router.include_router(org_jobs_router)
 api_router.include_router(careers_router)
-api_router.include_router(careers_applications_router)
-api_router.include_router(my_applications_router)
+api_router.include_router(
+    careers_applications_router, dependencies=[Depends(retired_personal_workflows)]
+)
+api_router.include_router(
+    my_applications_router, dependencies=[Depends(retired_personal_workflows)]
+)
 api_router.include_router(org_applications_router)
 api_router.include_router(job_interviews_router)
 api_router.include_router(leave_router)

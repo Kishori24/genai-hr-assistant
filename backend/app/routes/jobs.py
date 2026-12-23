@@ -4,6 +4,7 @@ import secrets
 import uuid
 from typing import Optional
 
+from app.auth import dependencies as access
 from app.auth.dependencies import get_current_user_id
 from app.models.job_requisition import JobRequisition, JobRequisitionStatus
 from app.models.organization import Organization, utcnow_naive
@@ -997,7 +998,7 @@ def get_public_careers_board(
         total=total,
         departments=departments,
         locations=locations,
-        applications_enabled=True,
+        applications_enabled=not access.internal_only(),
     )
 
 
@@ -1059,5 +1060,5 @@ def get_public_job_detail(
     return PublicJobDetailResponse(
         organization=_serialize_public_org(org),
         job=_serialize_public_job(job),
-        applications_enabled=True,
+        applications_enabled=not access.internal_only(),
     )

@@ -195,6 +195,24 @@ def test_internal_gate_and_tracking(client, monkeypatch):
     answer = dict(token=link, decision="accept")
     assert client.post(response, json=answer).json()["status"] == "accepted"
     assert client.post(response, json=answer).status_code == 409
+    assert (
+        client.post(
+            base + "/jobs/" + job["id"] + "/close",
+            headers=owner,
+            json={"expected_revision": job["revision"]},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(path + "/pipeline", headers=hr).json()["applications"][0][
+            "alignment"
+        ]["coverage"]
+        == 50
+    )
+    assert (
+        client.post(endpoint, headers=hr, json=data).json()["revision"]
+        == job["revision"]
+    )
 
 
 def test_revoked_membership_invalidates_session(client, monkeypatch):

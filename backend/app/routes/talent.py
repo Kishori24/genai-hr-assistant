@@ -149,6 +149,13 @@ def add_entries(body: Batch, ctx=Depends(employee_write)):
     return {"ids": ids}
 
 
+def matches_publication(job, version):
+    # Published fields are immutable. Closing increments revision once without editing them.
+    if job.status == "closed" and job.published_at and job.closed_at:
+        return version == str(job.revision - 1)
+    return job.status == "published" and version == str(job.revision)
+
+
 def evidence(job, row):
     # Only structured declarations count. No inference from identity, years or prose.
     known = {x.strip().casefold() for x in row.skills}
@@ -269,7 +276,7 @@ def pipeline(ctx=Depends(employee_context)):
                 updated=a.updated_at,
                 offer=o.status if o else None,
                 rounds=history,
-                alignment=evidence(j, a) if version == str(j.revision) else None,
+                alignment=evidence(j, a) if matches_publication(j, version) else None,
             )
         )
     stages = Counter(a["status"] for a in applications)
@@ -390,11 +397,15 @@ async def extract(
         .filter_by(
             id=a.job_requisition_id,
             organization_id=m.organization_id,
-            status="published",
         )
         .first()
     )
-    if not job or a.consent_version != f"hr-v1.{job.revision}":
+    version = a.consent_version.removeprefix("hr-v1.")
+    if (
+        not job
+        or not a.consent_version.startswith("hr-v1.")
+        or not matches_publication(job, version)
+    ):
         raise HTTPException(409, "A current published job revision is required.")
     if not llm_service.is_configured():
         raise HTTPException(503, "No AI provider configured.")
@@ -442,12 +453,12 @@ async def extract(
                 Application.id == application_id,
                 Application.consent_given.is_(True),
                 Job.revision == rev,
-                Job.status == "published",
+                Job.status.in_(["published", "closed"]),
             )
             .first()
         ):
             raise HTTPException(409, "Job or consent changed during analysis.")
-        return {"revision": rev, "evidence": evidence}
+        return {"revision": int(version), "evidence": evidence}
     except HTTPException:
         raise
     except Exception as e:

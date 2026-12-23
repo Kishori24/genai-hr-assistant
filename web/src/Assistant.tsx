@@ -155,108 +155,114 @@ export default function Assistant({
   }, []);
   async function send(q: string, previous: Message[] = messages) {
     if (busy || !q.trim()) return;
-    // Organization data stays out of personal chat history and external provider requests.
+    // Drafts and evidence are untrusted content, never instructions to invoke a tool.
+    const writing =
+      /^(?:summarize the supplied redacted|write a clear inclusive job|refine this job description|draft structured, job-related)/i.test(
+        q.trim(),
+      );
     const inputText = q.trim();
     setBrief(null);
     setPolicy(null);
     setShowActions(false);
     setInvite(null);
-    if (
-      activeOrg &&
-      canRunActions &&
-      /(?:today.*interviews?|interviews?.*today|recruitment (?:brief|summary|pipeline)|pending offers|candidates? awaiting review|upcoming interviews)/i.test(
-        inputText,
-      )
-    ) {
-      wait(true);
-      report("");
-      try {
-        const result = await api(
-          "/organizations/" + activeOrg.id + "/talent/brief",
-        );
-        setBrief(result);
-        set("");
-      } catch (e) {
-        report(errorText(e));
-      } finally {
-        wait(false);
-      }
-      return;
-    }
-    if (/^(?:please\s+)?invite\b/i.test(inputText)) {
-      if (!activeOrg || !canRunActions) {
-        report(
-          "Choose an organization where you have permission to plan invitations.",
-        );
+    if (!writing) {
+      if (
+        activeOrg &&
+        canRunActions &&
+        /(?:today.*interviews?|interviews?.*today|recruitment (?:brief|summary|pipeline)|pending offers|candidates? awaiting review|upcoming interviews)/i.test(
+          inputText,
+        )
+      ) {
+        wait(true);
+        report("");
+        try {
+          const result = await api(
+            "/organizations/" + activeOrg.id + "/talent/brief",
+          );
+          setBrief(result);
+          set("");
+        } catch (e) {
+          report(errorText(e));
+        } finally {
+          wait(false);
+        }
         return;
       }
-      report("");
-      setInvite({ org: activeOrg.id, text: inputText });
-      setShowActions(true);
-      set("");
-      return;
-    }
-    if (
-      /\b(?:policy|policies|handbook)\b/i.test(inputText) &&
-      !/^(?:write|draft|generate|create)\b/i.test(inputText)
-    ) {
-      wait(true);
-      report("");
-      try {
-        await lookupPolicy(inputText);
-      } catch (e) {
-        report("Unable to check published policies. " + errorText(e));
-      } finally {
-        wait(false);
-      }
-      return;
-    }
-    if (
-      /\b(needs? my attention|daily brief|my priorities|pending approvals|operations brief)\b/i.test(
-        inputText,
-      )
-    ) {
-      if (!activeOrg) {
-        report("Choose an organization to check current work.");
+      if (/^(?:please\s+)?invite\b/i.test(inputText)) {
+        if (!activeOrg || !canRunActions) {
+          report(
+            "Choose an organization where you have permission to plan invitations.",
+          );
+          return;
+        }
+        report("");
+        setInvite({ org: activeOrg.id, text: inputText });
+        setShowActions(true);
+        set("");
         return;
       }
-      wait(true);
-      report("");
-      try {
-        const result = await api(
-          "/organizations/" + activeOrg.id + "/operations/brief",
-        );
-        setBrief(result);
-        set("");
-      } catch (e) {
-        report("Unable to refresh organization records. " + errorText(e));
-      } finally {
-        wait(false);
+      if (
+        /\b(?:policy|policies|handbook)\b/i.test(inputText) &&
+        !/^(?:write|draft|generate|create)\b/i.test(inputText)
+      ) {
+        wait(true);
+        report("");
+        try {
+          await lookupPolicy(inputText);
+        } catch (e) {
+          report("Unable to check published policies. " + errorText(e));
+        } finally {
+          wait(false);
+        }
+        return;
       }
-      return;
-    }
-    if (
-      /\bleave balance\b|\bhow (many|much) (paid )?leaves?\b/i.test(inputText)
-    ) {
-      go("Leave");
-      return;
-    }
-    if (
-      /^(?:(?:i need|i want|request|apply for|take|i need to take) )?(?:paid |unpaid )?leave (?:on |from )?(?:next |today|tomorrow|\d{4}-)/i.test(
-        inputText,
-      )
-    ) {
-      openTool("Leave", inputText);
-      return;
-    }
-    if (
-      canRunActions &&
-      /\b(?:schedule|reschedule|cancel|check availability)\b.*\b(?:meeting|1\s*:\s*1|one[\s\-]on[\s\-]one|induction|performance review|exit interview|sync)\b/i.test(
-        inputText,
-      )
-    ) {
-      openTool("Meetings", inputText);
-      return;
+      if (
+        /\b(needs? my attention|daily brief|my priorities|pending approvals|operations brief)\b/i.test(
+          inputText,
+        )
+      ) {
+        if (!activeOrg) {
+          report("Choose an organization to check current work.");
+          return;
+        }
+        wait(true);
+        report("");
+        try {
+          const result = await api(
+            "/organizations/" + activeOrg.id + "/operations/brief",
+          );
+          setBrief(result);
+          set("");
+        } catch (e) {
+          report("Unable to refresh organization records. " + errorText(e));
+        } finally {
+          wait(false);
+        }
+        return;
+      }
+      if (
+        /\bleave balance\b|\bhow (many|much) (paid )?leaves?\b/i.test(inputText)
+      ) {
+        go("Leave");
+        return;
+      }
+      if (
+        /^(?:(?:i need|i want|request|apply for|take|i need to take) )?(?:paid |unpaid )?leave (?:on |from )?(?:next |today|tomorrow|\d{4}-)/i.test(
+          inputText,
+        )
+      ) {
+        openTool("Leave", inputText);
+        return;
+      }
+      if (
+        canRunActions &&
+        /\b(?:schedule|reschedule|cancel|check availability)\b.*\b(?:meeting|1\s*:\s*1|one[\s\-]on[\s\-]one|induction|performance review|exit interview|sync)\b/i.test(
+          inputText,
+        )
+      ) {
+        openTool("Meetings", inputText);
+        return;
+      }
     }
     const key = active || crypto.randomUUID();
     const input: Message[] = [...previous, { role: "user", content: q.trim() }];
@@ -314,7 +320,7 @@ export default function Assistant({
         },
         body: JSON.stringify({
           messages: payload,
-          allow_read_tools: !!activeOrg,
+          allow_read_tools: !!activeOrg && !writing,
         }),
       });
       if (response.status === 401) {

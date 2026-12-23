@@ -1,1 +1,56 @@
-from pydantic import BaseModel, HttpUrl, Field\nfrom typing import Optional, List\nfrom datetime import datetime\n\nclass CandidateBase(BaseModel):\n    skills: List[str] = Field(default=[], max_items=50)\n    experience_years: int = Field(default=0, ge=0, le=100)\n    education: Optional[str] = Field(None, max_length=255)\n    phone_number: Optional[str] = Field(None, max_length=20)\n    location: Optional[str] = Field(None, max_length=255)\n    bio: Optional[str] = Field(None, max_length=1000)\n\nclass CandidateCreate(CandidateBase):\n    github_url: Optional[HttpUrl] = None\n    linkedin_url: Optional[HttpUrl] = None\n    portfolio_url: Optional[HttpUrl] = None\n\nclass CandidateUpdate(BaseModel):\n    skills: Optional[List[str]] = None\n    experience_years: Optional[int] = Field(None, ge=0, le=100)\n    education: Optional[str] = Field(None, max_length=255)\n    phone_number: Optional[str] = Field(None, max_length=20)\n    location: Optional[str] = Field(None, max_length=255)\n    bio: Optional[str] = Field(None, max_length=1000)\n    github_url: Optional[HttpUrl] = None\n    linkedin_url: Optional[HttpUrl] = None\n    portfolio_url: Optional[HttpUrl] = None\n\nclass CandidateResponse(CandidateBase):\n    id: str\n    user_id: str\n    resume_path: Optional[str]\n    overall_score: float\n    created_at: datetime\n    updated_at: datetime\n    \n    class Config:\n        from_attributes = True\n\nclass CandidateDetailResponse(CandidateResponse):\n    github_url: Optional[str]\n    linkedin_url: Optional[str]\n    portfolio_url: Optional[str]
+import uuid
+from datetime import datetime
+from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
+
+
+class CandidateBase(BaseModel):
+    skills: List[str] = Field(default_factory=list, max_length=50)
+    experience_years: int = Field(default=0, ge=0, le=100)
+    education: Optional[str] = Field(None, max_length=255)
+    phone_number: Optional[str] = Field(None, max_length=20)
+    location: Optional[str] = Field(None, max_length=255)
+    bio: Optional[str] = Field(None, max_length=1000)
+
+
+class CandidateCreate(CandidateBase):
+    github_url: Optional[HttpUrl] = None
+    linkedin_url: Optional[HttpUrl] = None
+    portfolio_url: Optional[HttpUrl] = None
+
+
+class CandidateUpdate(BaseModel):
+    skills: Optional[List[str]] = Field(None, max_length=50)
+    experience_years: Optional[int] = Field(None, ge=0, le=100)
+    education: Optional[str] = Field(None, max_length=255)
+    phone_number: Optional[str] = Field(None, max_length=20)
+    location: Optional[str] = Field(None, max_length=255)
+    bio: Optional[str] = Field(None, max_length=1000)
+    github_url: Optional[HttpUrl] = None
+    linkedin_url: Optional[HttpUrl] = None
+    portfolio_url: Optional[HttpUrl] = None
+
+    @field_validator("skills", "experience_years", mode="before")
+    @classmethod
+    def reject_null(cls, value):
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
+
+
+class CandidateResponse(CandidateBase):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    resume_path: Optional[str]
+    overall_score: float
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CandidateDetailResponse(CandidateResponse):
+    github_url: Optional[str]
+    linkedin_url: Optional[str]
+    portfolio_url: Optional[str]

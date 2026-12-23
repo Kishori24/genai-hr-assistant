@@ -9,12 +9,26 @@ backend/venv/
 backend/.venv/
 backend/.env
 backend/uploads/
+backend/.orgix_vault/
+.orgix_vault/
 backend/.pytest_cache/
+backend/test.db
+backend/genai_hr.db
+__pycache__/
+build/
+dist/
+*.spec
+*.db
 backend/.coverage
 backend/htmlcov/
 
 # Frontend
 frontend/node_modules/
+web/node_modules/
+web/dist/
+android/.gradle/
+android/local.properties
+android/**/build/
 frontend/.env.local
 frontend/.env.*.local
 frontend/dist/
@@ -36,3 +50,19 @@ Thumbs.db
 # Environment
 .env
 .env.local
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.apk
+*.aab
+*.p12
+*.pem
+*.db
+*.sqlite
+*.sqlite3
+*.gguf
+*.gguf.part
+.vercel/
+.railway/
+android/.kotlin/

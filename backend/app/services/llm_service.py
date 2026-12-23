@@ -1,23 +1,69 @@
-import openai
+import json
 import logging
-from typing import List, Dict, Optional
+from typing import Dict, List
+
+from anthropic import AsyncAnthropic
+from app.services.ai_providers import COMPATIBLE, compatible_client
 from config import settings
-from anthropic import Anthropic
 
 logger = logging.getLogger(__name__)
 
+
+def provider_error(exc: Exception) -> str:
+    """Never put SDK messages, credentials or provider payloads in a response."""
+    status = getattr(exc, "status_code", None)
+    if status == 429:
+        if any(
+            word in str(exc).casefold()
+            for word in ("credit", "billing", "insufficient_quota")
+        ):
+            return "AI provider credits are unavailable. Ask your administrator to check API billing."
+        return "The AI provider rate limit was reached. Please retry later."
+    if status in (401, 403):
+        return "AI provider access was denied. Ask your administrator to check the provider key."
+    if status == 404:
+        return "The configured AI model is unavailable. Contact your administrator."
+    return "The AI provider could not complete this request. Try again later."
+
+
 class LLMService:
-    """Service for interacting with LLM providers (OpenAI, Anthropic)"""
-    
+    """Shared chat and structured generation with no automatic provider fallback."""
+
     def __init__(self):
-        self.provider = settings.LLM_PROVIDER
+        self.provider = settings.LLM_PROVIDER.lower()
         self.model = settings.LLM_MODEL
-        
-        if self.provider == "openai":
-            openai.api_key = settings.OPENAI_API_KEY
-        elif self.provider == "anthropic":
-            self.client = Anthropic()
-    
+        self.openai_client = compatible_client(settings)
+        self.anthropic_client = (
+            AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
+            if self.provider == "anthropic" and settings.ANTHROPIC_API_KEY
+            else None
+        )
+
+    def is_configured(self) -> bool:
+        if self.provider in COMPATIBLE:
+            return self.openai_client is not None
+        if self.provider == "anthropic":
+            return self.anthropic_client is not None
+        return False
+
+    def missing_config_vars(self) -> List[str]:
+        if self.provider in COMPATIBLE and not self.openai_client:
+            return [COMPATIBLE[self.provider]]
+        if self.provider == "anthropic" and not self.anthropic_client:
+            return ["ANTHROPIC_API_KEY"]
+        return [] if self.is_configured() else ["LLM_PROVIDER"]
+
+    async def complete_json(
+        self, system_prompt: str, user_prompt: str, max_tokens: int = 1200
+    ) -> Dict:
+        content = await self._chat(
+            user_prompt, max_tokens=max_tokens, system_prompt=system_prompt
+        )
+        result = self._parse_json(content)
+        if not isinstance(result, dict):
+            raise ValueError("The AI provider did not return a JSON object")
+        return result
+
     async def generate_interview_questions(
         self,
         job_position: str,
@@ -25,36 +71,19 @@ class LLMService:
         num_questions: int = 5,
         question_type: str = "mixed",
     ) -> List[Dict]:
-        """Generate interview questions using LLM"""
-        
         prompt = f"""Generate {num_questions} interview questions for a {job_position} position.
-        
 Candidate Experience Level: {experience_level} years
 Question Type: {question_type} (technical, behavioral, or mixed)
+Requirements: make questions clear, specific, appropriate for the experience level, and include follow-up potential.
+Return only a JSON array with id, text, type, and difficulty fields."""
+        content = await self._chat(prompt)
+        result = self._parse_json(content)
+        if not isinstance(result, list):
+            raise ValueError(
+                "The AI provider did not return a list of interview questions"
+            )
+        return result
 
-Requirements:
-- Make questions appropriate for the experience level
-- Ensure questions are clear and specific
-- Include follow-up potential
-- Format as JSON array with 'id', 'text', 'type', 'difficulty' fields
-
-Return ONLY valid JSON array, no markdown formatting."""
-        
-        try:
-            if self.provider == "openai":
-                response = await self._openai_chat(prompt)
-            elif self.provider == "anthropic":
-                response = await self._anthropic_chat(prompt)
-            else:
-                response = await self._local_llm_chat(prompt)
-            
-            logger.info(f"Generated {num_questions} questions for {job_position}")
-            return response
-            
-        except Exception as e:
-            logger.error(f"Error generating questions: {str(e)}")
-            raise
-    
     async def evaluate_answer(
         self,
         question: str,
@@ -62,104 +91,72 @@ Return ONLY valid JSON array, no markdown formatting."""
         job_position: str,
         experience_level: int,
     ) -> Dict:
-        """Evaluate a candidate's answer to an interview question"""
-        
-        prompt = f"""Evaluate the following interview answer:
-
+        prompt = f"""Evaluate this interview answer.
 Question: {question}
 Answer: {answer}
+Position: {job_position}
+Experience: {experience_level} years
+Return only a JSON object with score (0-100), strengths (list), weaknesses (list), feedback, and recommendation (hire/maybe/reject)."""
+        result = self._parse_json(await self._chat(prompt))
+        if not isinstance(result, dict):
+            raise ValueError(
+                "The AI provider did not return an answer evaluation object"
+            )
+        return result
 
-Context:
-- Position: {job_position}
-- Experience Level: {experience_level} years
-
-Provide evaluation in JSON format with:
-- score (0-100)
-- strengths (list)
-- weaknesses (list)
-- feedback (string)
-- recommendation (hire/maybe/reject)
-
-Return ONLY valid JSON, no markdown formatting."""
-        
-        try:
-            if self.provider == "openai":
-                response = await self._openai_chat(prompt)
-            elif self.provider == "anthropic":
-                response = await self._anthropic_chat(prompt)
-            else:
-                response = await self._local_llm_chat(prompt)
-            
-            logger.info(f"Evaluated answer for {job_position}")
-            return response
-            
-        except Exception as e:
-            logger.error(f"Error evaluating answer: {str(e)}")
-            raise
-    
-    async def generate_feedback(
-        self,
-        interview_data: Dict,
-        scores: Dict,
-    ) -> str:
-        """Generate comprehensive interview feedback"""
-        
-        prompt = f"""Generate professional interview feedback based on:
-
+    async def generate_feedback(self, interview_data: Dict, scores: Dict) -> str:
+        prompt = f"""Write professional, constructive interview feedback with specific strengths, improvement areas, and actionable recommendations.
 Interview Data: {interview_data}
 Scores: {scores}
+Return only the feedback text."""
+        return await self._chat(prompt, max_tokens=1000)
 
-Create constructive, specific feedback that:
-- Highlights strengths
-- Identifies areas for improvement
-- Provides actionable recommendations
-- Is respectful and professional
+    async def _chat(
+        self,
+        prompt: str,
+        max_tokens: int = 500,
+        system_prompt: str = "You are an expert HR interviewer and evaluator.",
+    ) -> str:
+        if self.provider in COMPATIBLE:
+            if not self.openai_client:
+                raise RuntimeError("The selected AI provider is not configured")
+            response = await self.openai_client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+                max_tokens=max_tokens,
+                temperature=0.2,
+            )
+            return response.choices[0].message.content or ""
 
-Return ONLY the feedback text."""
-        
+        if self.provider == "anthropic":
+            if not self.anthropic_client:
+                raise RuntimeError("ANTHROPIC_API_KEY is not configured")
+            response = await self.anthropic_client.messages.create(
+                model=self.model,
+                max_tokens=max_tokens,
+                system=system_prompt,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            return response.content[0].text
+
+        raise NotImplementedError("Unsupported AI provider")
+
+    @staticmethod
+    def _parse_json(content: str):
+        text = content.strip()
+        if text.startswith("```"):
+            text = text.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
         try:
-            if self.provider == "openai":
-                response = await self._openai_chat(prompt, max_tokens=1000)
-            elif self.provider == "anthropic":
-                response = await self._anthropic_chat(prompt)
-            else:
-                response = await self._local_llm_chat(prompt)
-            
-            return response
-            
-        except Exception as e:
-            logger.error(f"Error generating feedback: {str(e)}")
+            return json.loads(text)
+        except json.JSONDecodeError:
+            starts = [index for index in (text.find("["), text.find("{")) if index >= 0]
+            ends = [text.rfind("]"), text.rfind("}")]
+            if starts and max(ends) > min(starts):
+                return json.loads(text[min(starts) : max(ends) + 1])
             raise
-    
-    async def _openai_chat(self, prompt: str, max_tokens: int = 500) -> Dict:
-        """Call OpenAI API"""
-        response = openai.ChatCompletion.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": "You are an expert HR interviewer and evaluator."},
-                {"role": "user", "content": prompt}
-            ],
-            max_tokens=max_tokens,
-            temperature=0.7,
-        )
-        return response.choices[0].message.content
-    
-    async def _anthropic_chat(self, prompt: str) -> Dict:
-        """Call Anthropic API"""
-        response = self.client.messages.create(
-            model=self.model,
-            max_tokens=1024,
-            messages=[
-                {"role": "user", "content": prompt}
-            ]
-        )
-        return response.content[0].text
-    
-    async def _local_llm_chat(self, prompt: str) -> Dict:
-        """Call local LLM (placeholder for Ollama or similar)"""
-        # TODO: Implement local LLM integration
-        logger.warning("Local LLM not yet implemented")
-        raise NotImplementedError("Local LLM service not yet implemented")
 
-# Singleton instance
+
 llm_service = LLMService()

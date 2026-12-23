@@ -1,20 +1,20 @@
-from passlib.context import CryptContext
-from typing import Optional
+import bcrypt
 
-# Configure password hashing
-pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto",
-    bcrypt__rounds=12,
-)
 
 def hash_password(password: str) -> str:
     """Hash a password using bcrypt"""
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plain password against a hashed password"""
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return bcrypt.checkpw(
+            plain_password.encode("utf-8"), hashed_password.encode("ascii")
+        )
+    except (ValueError, TypeError):
+        return False
+
 
 def get_password_hash(password: str) -> str:
     """Alias for hash_password"""

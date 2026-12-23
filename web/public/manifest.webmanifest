@@ -1,0 +1,17 @@
+{
+  "name": "Orgix — AI-powered HR workspace",
+  "short_name": "Orgix",
+  "description": "A thoughtful AI-powered HR workspace for career growth and people operations.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

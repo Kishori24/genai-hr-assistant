@@ -1,13 +1,23 @@
-fastapi
-sqlalchemy
-openai
-asyncio
-uvicorn
-python-jose
-aiohttp
-pytest
-tests
-psycopg2-binary
-aiofiles
-cryptography
-pytest-asyncio
+# API runtime
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+email-validator==2.4.0
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg2-binary==2.9.13
+python-jose==3.5.0
+bcrypt==5.1.0
+openai==3.74.0
+anthropic==2.23.0
+aiohttp==3.14.5
+aiofiles==25.1.0
+cryptography==51.0.1
+python-multipart==0.0.37
+tzdata==2026.6
+
+# Backend test suite
+httpx==0.28.1
+pytest==9.2.0
+pytest-asyncio==1.5.0

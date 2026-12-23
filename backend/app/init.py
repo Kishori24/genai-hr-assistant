@@ -1,31 +1,33 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 import logging
 import sys
 from pathlib import Path
+
 from config import settings
 from database import create_tables
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 
 # Add backend to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 logger = logging.getLogger(__name__)
 
+
 def create_app() -> FastAPI:
     """Create and configure FastAPI application."""
-    
+
     app = FastAPI(
-        title="GenAI HR Assistant API",
+        title="Orgix API",
         description="AI-powered HR Interview and Candidate Management System",
         version="1.0.0",
         docs_url="/api/docs",
         redoc_url="/api/redoc",
-        openapi_url="/api/openapi.json"
+        openapi_url="/api/openapi.json",
     )
-    
+
     # CORS Middleware
     app.add_middleware(
         CORSMiddleware,
@@ -34,13 +36,13 @@ def create_app() -> FastAPI:
         allow_methods=settings.CORS_ALLOW_METHODS,
         allow_headers=settings.CORS_ALLOW_HEADERS,
     )
-    
+
     # Trusted Host Middleware
     app.add_middleware(
         TrustedHostMiddleware,
-        allowed_hosts=["localhost", "127.0.0.1", "*.genai-hr.com"]
+        allowed_hosts=["localhost", "127.0.0.1", "*.genai-hr.com"],
     )
-    
+
     # Error handler for validation errors
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request, exc):
@@ -48,36 +50,37 @@ def create_app() -> FastAPI:
             status_code=422,
             content={"detail": exc.errors()},
         )
-    
+
     # Health check endpoint
     @app.get("/health", tags=["Health"])
     async def health_check():
         return {"status": "healthy", "environment": settings.ENVIRONMENT}
-    
+
     # Root endpoint
     @app.get("/", tags=["Root"])
     async def root():
         return {
-            "message": "Welcome to GenAI HR Assistant API",
+            "message": "Welcome to Orgix API",
             "version": "1.0.0",
-            "docs": "/api/docs"
+            "docs": "/api/docs",
         }
-    
+
     # Startup event
     @app.on_event("startup")
     async def startup_event():
-        logger.info("Starting GenAI HR Assistant API")
+        logger.info("Starting Orgix API")
         try:
             create_tables()
             logger.info("Database initialized successfully")
         except Exception as e:
             logger.error(f"Error initializing database: {e}")
-    
+
     # Shutdown event
     @app.on_event("shutdown")
     async def shutdown_event():
-        logger.info("Shutting down GenAI HR Assistant API")
-    
+        logger.info("Shutting down Orgix API")
+
     return app
+
 
 app = create_app()

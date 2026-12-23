@@ -1,4 +1,4 @@
-# GenAI HR Assistant - Setup Guide
+# Orgix - Setup Guide
 
 ## Prerequisites
 

@@ -1,1 +1,34 @@
-from sqlalchemy import Column, String, Boolean, DateTime, Enum\nfrom sqlalchemy.dialects.postgresql import UUID\nimport uuid\nfrom datetime import datetime\nfrom database import Base\nimport enum\n\nclass UserRole(str, enum.Enum):\n    ADMIN = "admin"\n    HR = "hr"\n    RECRUITER = "recruiter"\n    CANDIDATE = "candidate"\n\nclass User(Base):\n    __tablename__ = "users"\n    \n    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)\n    email = Column(String(255), unique=True, nullable=False, index=True)\n    password_hash = Column(String(255), nullable=False)\n    full_name = Column(String(255), nullable=False)\n    role = Column(Enum(UserRole), nullable=False, default=UserRole.CANDIDATE)\n    is_active = Column(Boolean, default=True, nullable=False)\n    is_verified = Column(Boolean, default=False, nullable=False)\n    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)\n    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)\n    last_login = Column(DateTime, nullable=True)\n    \n    def __repr__(self):\n        return f"<User(id={{self.id}}, email={{self.email}}, role={{self.role}})>"
+import enum
+import uuid
+from datetime import datetime
+
+from database import Base
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String, Uuid
+
+
+class UserRole(str, enum.Enum):
+    ADMIN = "admin"
+    HR = "hr"
+    RECRUITER = "recruiter"
+    CANDIDATE = "candidate"
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+    full_name = Column(String(255), nullable=False)
+    role = Column(Enum(UserRole), nullable=False, default=UserRole.CANDIDATE)
+    is_active = Column(Boolean, default=True, nullable=False)
+    is_verified = Column(Boolean, default=False, nullable=False)
+    token_version = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
+    last_login = Column(DateTime, nullable=True)
+
+    def __repr__(self):
+        return f"<User(id={{self.id}}, email={{self.email}}, role={{self.role}})>"

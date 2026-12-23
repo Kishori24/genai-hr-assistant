@@ -1,0 +1,229 @@
+import { useState } from "react";
+import { useSpace, errorText } from "./shared";
+
+type Offer = {
+  terms: string;
+  starts_on: string;
+  respond_by: string;
+  revision: number;
+  status: string;
+};
+type Review = { onboarding?: string; offer: Offer | null; can_issue?: boolean };
+
+export default function OfferPanel({
+  applicationId,
+  staff = false,
+}: {
+  applicationId: string;
+  staff?: boolean;
+}) {
+  const { api, activeOrg, go } = useSpace();
+  const [data, setData] = useState<Review | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [open, toggle] = useState(false);
+  const admin = staff && ["owner", "admin"].includes(activeOrg?.role || "");
+  const url =
+    (staff
+      ? "/organizations/" + activeOrg?.id + "/applications/"
+      : "/applications/me/") +
+    applicationId +
+    "/offer";
+  const row = data?.offer;
+  async function run(action?: string, form?: FormData) {
+    if (busy) return;
+    if (
+      action &&
+      !window.confirm(
+        action === "issue"
+          ? "Issue these terms to the candidate in their private portal?"
+          : "Confirm action: " + action + "?",
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    let saved = false;
+    try {
+      if (action) {
+        await api(url + (form ? "" : "/" + action), {
+          ...(form ? Object.fromEntries(form.entries()) : {}),
+          expected_revision: row?.revision ?? 0,
+        });
+        saved = true;
+      }
+      setData(await api(url));
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      if (saved || status === 403 || status === 404) setData(null);
+      setError(
+        (saved ? "Decision saved. Refresh to see it. " : "") + errorText(e),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="offer-review">
+      <button
+        disabled={busy}
+        aria-expanded={open}
+        onClick={() => {
+          toggle(!open);
+          setData(null);
+          setError("");
+          if (!open) void run();
+        }}
+      >
+        {open
+          ? "Close offer details"
+          : staff
+            ? "Review employment offer"
+            : "Check offer"}
+      </button>
+      {open && (
+        <>
+          <button disabled={busy} onClick={() => void run()}>
+            Refresh offer
+          </button>
+          {busy && <small role="status">Checking offer...</small>}
+          {error && <p role="alert">{error}</p>}
+          {data && !row && !staff && (
+            <p>No offer available for this application.</p>
+          )}
+          {row && (
+            <section>
+              <strong>
+                Offer / {row.status} / Version {row.revision}
+              </strong>
+              <p>
+                Respond by {row.respond_by} (UTC) / Start {row.starts_on}
+              </p>
+              <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {row.terms}
+              </p>
+              <div className="chips">
+                {staff && row.status === "accepted" && (
+                  <>
+                    {data?.onboarding === "invite" ? (
+                      <button onClick={() => go("Organization")}>
+                        Invite candidate to join first
+                      </button>
+                    ) : data?.onboarding === "ready" ? (
+                      <button
+                        disabled={busy}
+                        onClick={() => void run("onboard")}
+                      >
+                        Create onboarding checklist
+                      </button>
+                    ) : (
+                      <button onClick={() => go("Onboarding")}>
+                        Open onboarding / {data?.onboarding}
+                      </button>
+                    )}
+                  </>
+                )}
+                {staff && row.status === "review" && (
+                  <>
+                    {data?.can_issue ? (
+                      <button
+                        disabled={busy}
+                        className="solid"
+                        onClick={() => void run("issue")}
+                      >
+                        Issue offer
+                      </button>
+                    ) : (
+                      <small>
+                        Awaiting independent administrator approval.
+                      </small>
+                    )}
+                    {admin && (
+                      <button
+                        disabled={busy}
+                        onClick={() => void run("return")}
+                      >
+                        Return for revision
+                      </button>
+                    )}
+                  </>
+                )}
+                {admin && ["issued", "expired"].includes(row.status) && (
+                  <button disabled={busy} onClick={() => void run("withdraw")}>
+                    Withdraw offer
+                  </button>
+                )}
+                {!staff && row.status === "issued" && (
+                  <>
+                    <button
+                      disabled={busy}
+                      className="solid"
+                      onClick={() => void run("accept")}
+                    >
+                      Accept offer
+                    </button>
+                    <button disabled={busy} onClick={() => void run("decline")}>
+                      Decline offer
+                    </button>
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+          {staff &&
+            data &&
+            (!row || ["returned", "withdrawn"].includes(row.status)) && (
+              <form
+                className="rec-form"
+                key={row?.revision ?? 0}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void run("submit for review", new FormData(e.currentTarget));
+                }}
+              >
+                <small>
+                  Complete a human interview before submitting. A different
+                  administrator must review the terms before the candidate can
+                  see them.
+                </small>
+                <label>
+                  Employment terms
+                  <textarea
+                    name="terms"
+                    required
+                    minLength={20}
+                    maxLength={12000}
+                    rows={6}
+                    defaultValue={row?.terms}
+                  />
+                </label>
+                <div className="rec-form-grid">
+                  <label>
+                    Respond by (UTC)
+                    <input
+                      type="date"
+                      name="respond_by"
+                      required
+                      defaultValue={row?.respond_by}
+                    />
+                  </label>
+                  <label>
+                    Start date
+                    <input
+                      type="date"
+                      name="starts_on"
+                      required
+                      defaultValue={row?.starts_on}
+                    />
+                  </label>
+                </div>
+                <button disabled={busy} className="solid">
+                  Submit offer for review
+                </button>
+              </form>
+            )}
+        </>
+      )}
+    </div>
+  );
+}

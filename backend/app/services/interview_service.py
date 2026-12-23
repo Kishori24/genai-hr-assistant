@@ -1,78 +1,67 @@
 import logging
 import uuid
 from datetime import datetime
-from typing import List, Dict, Optional
-from sqlalchemy.orm import Session
-from app.models import Interview, Candidate, InterviewStatus
+from typing import List
+
+from app.models import Candidate, Interview, InterviewStatus
 from app.services.llm_service import llm_service
 from app.services.scoring_service import ScoringService
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 scoring_service = ScoringService()
 
+
 class InterviewService:
-    """Service for managing interview workflows"""
-    
+    """Operations for interview sessions stored by the current data model."""
+
     @staticmethod
     async def create_interview(
         db: Session,
         candidate_id: uuid.UUID,
-        interviewer_id: uuid.UUID,
-        job_position: str,
+        job_title: str,
+        job_description: str | None,
         interview_type: str,
     ) -> Interview:
-        """Create a new interview session"""
-        
         interview = Interview(
             candidate_id=candidate_id,
-            interviewer_id=interviewer_id,
-            job_position=job_position,
+            job_title=job_title,
+            job_description=job_description,
             interview_type=interview_type,
             status=InterviewStatus.SCHEDULED,
+            questions=[],
+            answers=[],
+            scores={},
         )
-        
         db.add(interview)
         db.commit()
         db.refresh(interview)
-        
-        logger.info(f"Created interview {interview.id} for candidate {candidate_id}")
+        logger.info("Created interview %s for candidate %s", interview.id, candidate_id)
         return interview
-    
+
     @staticmethod
-    async def start_interview(
-        db: Session,
-        interview_id: uuid.UUID,
-        num_questions: int = 5,
-    ) -> Interview:
-        """Start an interview and generate initial questions"""
-        
+    async def start_interview(db: Session, interview_id: uuid.UUID) -> Interview:
         interview = db.query(Interview).filter(Interview.id == interview_id).first()
         if not interview:
-            raise ValueError(f"Interview {interview_id} not found")
-        
-        # Get candidate experience level
-        candidate = db.query(Candidate).filter(
-            Candidate.id == interview.candidate_id
-        ).first()
-        
-        # Generate questions
+            raise ValueError("Interview not found")
+        candidate = (
+            db.query(Candidate).filter(Candidate.id == interview.candidate_id).first()
+        )
+        if not candidate:
+            raise ValueError("Candidate not found")
         questions = await llm_service.generate_interview_questions(
-            job_position=interview.job_position,
+            job_position=interview.job_title,
             experience_level=candidate.experience_years,
-            num_questions=num_questions,
+            num_questions=5,
             question_type=interview.interview_type,
         )
-        
         interview.questions = questions
         interview.status = InterviewStatus.IN_PROGRESS
         interview.started_at = datetime.utcnow()
-        
         db.commit()
         db.refresh(interview)
-        
-        logger.info(f"Started interview {interview_id} with {num_questions} questions")
         return interview
-    
+
     @staticmethod
     async def submit_answer(
         db: Session,
@@ -80,88 +69,62 @@ class InterviewService:
         question_id: str,
         answer_text: str,
     ) -> Interview:
-        """Submit an answer to an interview question"""
-        
         interview = db.query(Interview).filter(Interview.id == interview_id).first()
         if not interview:
-            raise ValueError(f"Interview {interview_id} not found")
-        
-        # Add answer to answers list
-        answer_record = {
+            raise ValueError("Interview not found")
+        if interview.status != InterviewStatus.IN_PROGRESS:
+            raise ValueError("Interview is not in progress")
+        question_ids = {
+            str(question.get("id")) for question in interview.questions or []
+        }
+        if question_ids and question_id not in question_ids:
+            raise ValueError("Question does not belong to this interview")
+
+        answers = list(interview.answers or [])
+        new_answer = {
             "question_id": question_id,
             "text": answer_text,
             "submitted_at": datetime.utcnow().isoformat(),
         }
-        
-        if not interview.answers:
-            interview.answers = []
-        interview.answers.append(answer_record)
-        
+        for index, answer in enumerate(answers):
+            if answer.get("question_id") == question_id:
+                answers[index] = new_answer
+                break
+        else:
+            answers.append(new_answer)
+        interview.answers = answers
         db.commit()
         db.refresh(interview)
-        
-        logger.info(f"Recorded answer for question {question_id} in interview {interview_id}")
         return interview
-    
+
     @staticmethod
-    async def complete_interview(
-        db: Session,
-        interview_id: uuid.UUID,
-    ) -> Interview:
-        """Complete an interview and calculate scores"""
-        
+    async def complete_interview(db: Session, interview_id: uuid.UUID) -> Interview:
         interview = db.query(Interview).filter(Interview.id == interview_id).first()
         if not interview:
-            raise ValueError(f"Interview {interview_id} not found")
-        
+            raise ValueError("Interview not found")
         interview.completed_at = datetime.utcnow()
         interview.status = InterviewStatus.COMPLETED
-        
-        if interview.started_at and interview.completed_at:
-            duration = (interview.completed_at - interview.started_at).total_seconds() / 60
-            interview.duration_minutes = int(duration)
-        
-        # Calculate scores
-        scores = await scoring_service.calculate_interview_scores(db, interview_id)
-        interview.technical_score = scores.get("technical")
-        interview.communication_score = scores.get("communication")
-        interview.cultural_fit_score = scores.get("cultural_fit")
-        interview.overall_score = scores.get("overall")
-        interview.recommendation = scores.get("recommendation")
-        
+        if interview.started_at:
+            interview.duration_minutes = max(
+                0,
+                int(
+                    (interview.completed_at - interview.started_at).total_seconds() / 60
+                ),
+            )
+        interview.scores = await scoring_service.calculate_interview_scores(
+            db, interview_id
+        )
+        interview.overall_score = interview.scores.get("overall", 0.0)
         db.commit()
         db.refresh(interview)
-        
-        logger.info(f"Completed interview {interview_id} with score {interview.overall_score}")
         return interview
-    
+
     @staticmethod
-    async def cancel_interview(
-        db: Session,
-        interview_id: uuid.UUID,
-        reason: str = None,
-    ) -> Interview:
-        """Cancel an interview"""
-        
-        interview = db.query(Interview).filter(Interview.id == interview_id).first()
-        if not interview:
-            raise ValueError(f"Interview {interview_id} not found")
-        
-        interview.status = InterviewStatus.CANCELLED
-        interview.interviewer_notes = reason or "Interview cancelled"
-        
-        db.commit()
-        db.refresh(interview)
-        
-        logger.info(f"Cancelled interview {interview_id}")
-        return interview
-    
-    @staticmethod
-    def get_interview(db: Session, interview_id: uuid.UUID) -> Interview:
-        """Retrieve interview details"""
+    def get_interview(db: Session, interview_id: uuid.UUID) -> Interview | None:
         return db.query(Interview).filter(Interview.id == interview_id).first()
-    
+
     @staticmethod
-    def get_candidate_interviews(db: Session, candidate_id: uuid.UUID) -> List[Interview]:
-        """Get all interviews for a candidate"""
+    def get_candidate_interviews(
+        db: Session, candidate_id: uuid.UUID
+    ) -> List[Interview]:
         return db.query(Interview).filter(Interview.candidate_id == candidate_id).all()

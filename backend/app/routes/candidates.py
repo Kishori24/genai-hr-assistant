@@ -1,141 +1,162 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from typing import List
 import logging
 import uuid
+from typing import List
 
+from app.auth.dependencies import get_current_user_id
+from app.models import Candidate
+from app.schemas.candidate import CandidateCreate, CandidateResponse, CandidateUpdate
 from database import get_db
-from app.models import Candidate, User
-from app.schemas.candidate import CandidateCreate, CandidateUpdate, CandidateResponse
-from app.auth import decode_token
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api/v1/candidates", tags=["Candidates"])
 logger = logging.getLogger(__name__)
 
-def get_current_user(authorization: str = Depends(lambda: "")) -> str:
-    """Get current user from token"""
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Unauthorized")
-    token = authorization.split(" ")[1]
-    payload = decode_token(token)
-    if not payload:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    return payload.get("sub")
 
-@router.post("/profile", response_model=CandidateResponse, status_code=status.HTTP_201_CREATED)
+def _get_owned_candidate(db: Session, candidate_id: str, user_id: str) -> Candidate:
+    try:
+        candidate_uuid = uuid.UUID(candidate_id)
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Candidate not found"
+        )
+
+    candidate = db.query(Candidate).filter(Candidate.id == candidate_uuid).first()
+    if not candidate:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Candidate not found"
+        )
+    if str(candidate.user_id) != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized"
+        )
+    return candidate
+
+
+def _create_candidate(
+    candidate_data: CandidateCreate, db: Session, user_id: str
+) -> Candidate:
+    user_uuid = uuid.UUID(user_id)
+    existing = db.query(Candidate).filter(Candidate.user_id == user_uuid).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Profile already exists"
+        )
+
+    candidate = Candidate(user_id=user_uuid, **candidate_data.model_dump(mode="json"))
+    db.add(candidate)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Profile already exists"
+        ) from exc
+    db.refresh(candidate)
+    logger.info("Candidate profile created for user %s", user_id)
+    return candidate
+
+
+@router.post(
+    "/profile", response_model=CandidateResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_candidate_profile(
     candidate_data: CandidateCreate,
     db: Session = Depends(get_db),
-    current_user_id: str = Depends(get_current_user),
+    current_user_id: str = Depends(get_current_user_id),
 ):
-    """Create candidate profile"""
-    # Check if profile exists
-    existing = db.query(Candidate).filter(Candidate.user_id == current_user_id).first()
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Profile already exists",
-        )
-    
-    new_candidate = Candidate(
-        user_id=uuid.UUID(current_user_id),
-        phone_number=candidate_data.phone_number,
-        skills=candidate_data.skills,
-        experience_years=candidate_data.experience_years,
-        education=candidate_data.education,
-        location=candidate_data.location,
-        bio=candidate_data.bio,
-        github_url=candidate_data.github_url,
-        linkedin_url=candidate_data.linkedin_url,
-        portfolio_url=candidate_data.portfolio_url,
+    """Create the signed-in user's candidate profile."""
+    return _create_candidate(candidate_data, db, current_user_id)
+
+
+@router.get("/profile/me", response_model=CandidateResponse)
+async def get_my_candidate_profile(
+    db: Session = Depends(get_db),
+    current_user_id: str = Depends(get_current_user_id),
+):
+    candidate = (
+        db.query(Candidate)
+        .filter(Candidate.user_id == uuid.UUID(current_user_id))
+        .first()
     )
-    
-    db.add(new_candidate)
+    if not candidate:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Candidate profile not found"
+        )
+    return candidate
+
+
+@router.put("/profile/me", response_model=CandidateResponse)
+async def update_my_candidate_profile(
+    candidate_data: CandidateUpdate,
+    db: Session = Depends(get_db),
+    current_user_id: str = Depends(get_current_user_id),
+):
+    candidate = (
+        db.query(Candidate)
+        .filter(Candidate.user_id == uuid.UUID(current_user_id))
+        .first()
+    )
+    if not candidate:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Candidate profile not found"
+        )
+    for field, value in candidate_data.model_dump(
+        mode="json", exclude_unset=True
+    ).items():
+        setattr(candidate, field, value)
     db.commit()
-    db.refresh(new_candidate)
-    
-    logger.info(f"Candidate profile created: {current_user_id}")
-    return new_candidate
+    db.refresh(candidate)
+    return candidate
+
 
 @router.get("/profile/{candidate_id}", response_model=CandidateResponse)
 async def get_candidate(
     candidate_id: str,
     db: Session = Depends(get_db),
+    current_user_id: str = Depends(get_current_user_id),
 ):
-    """Get candidate profile by ID"""
-    candidate = db.query(Candidate).filter(Candidate.id == candidate_id).first()
-    if not candidate:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Candidate not found",
-        )
-    return candidate
+    return _get_owned_candidate(db, candidate_id, current_user_id)
+
 
 @router.put("/profile/{candidate_id}", response_model=CandidateResponse)
 async def update_candidate(
     candidate_id: str,
     candidate_data: CandidateUpdate,
     db: Session = Depends(get_db),
-    current_user_id: str = Depends(get_current_user),
+    current_user_id: str = Depends(get_current_user_id),
 ):
-    """Update candidate profile"""
-    candidate = db.query(Candidate).filter(Candidate.id == candidate_id).first()
-    if not candidate:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Candidate not found",
-        )
-    
-    if str(candidate.user_id) != current_user_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to update this profile",
-        )
-    
-    # Update fields
-    update_data = candidate_data.dict(exclude_unset=True)
-    for field, value in update_data.items():
-        if value is not None:
-            setattr(candidate, field, value)
-    
+    candidate = _get_owned_candidate(db, candidate_id, current_user_id)
+    for field, value in candidate_data.model_dump(
+        mode="json", exclude_unset=True
+    ).items():
+        setattr(candidate, field, value)
     db.commit()
     db.refresh(candidate)
-    
-    logger.info(f"Candidate profile updated: {candidate_id}")
     return candidate
+
 
 @router.get("/", response_model=List[CandidateResponse])
 async def list_candidates(
     db: Session = Depends(get_db),
     skip: int = 0,
     limit: int = 10,
+    current_user_id: str = Depends(get_current_user_id),
 ):
-    """List all candidates (paginated)"""
-    candidates = db.query(Candidate).offset(skip).limit(limit).all()
-    return candidates
+    """Return only the signed-in user's profile."""
+    candidates = db.query(Candidate).filter(
+        Candidate.user_id == uuid.UUID(current_user_id)
+    )
+    return candidates.offset(max(skip, 0)).limit(min(max(limit, 1), 100)).all()
+
 
 @router.delete("/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_candidate(
     candidate_id: str,
     db: Session = Depends(get_db),
-    current_user_id: str = Depends(get_current_user),
+    current_user_id: str = Depends(get_current_user_id),
 ):
-    """Delete candidate profile"""
-    candidate = db.query(Candidate).filter(Candidate.id == candidate_id).first()
-    if not candidate:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Candidate not found",
-        )
-    
-    if str(candidate.user_id) != current_user_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized",
-        )
-    
+    candidate = _get_owned_candidate(db, candidate_id, current_user_id)
     db.delete(candidate)
     db.commit()
-    
-    logger.info(f"Candidate deleted: {candidate_id}")
-    return None

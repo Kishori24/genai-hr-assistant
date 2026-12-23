@@ -1,1 +1,94 @@
-from pydantic import BaseModel, EmailStr, Field\nfrom typing import Optional\nfrom datetime import datetime\nfrom app.models.user import UserRole\n\nclass UserBase(BaseModel):\n    email: EmailStr\n    full_name: str = Field(..., min_length=1, max_length=255)\n    role: UserRole = UserRole.CANDIDATE\n\nclass UserCreate(UserBase):\n    password: str = Field(..., min_length=8, max_length=100)\n\nclass UserUpdate(BaseModel):\n    full_name: Optional[str] = Field(None, max_length=255)\n    password: Optional[str] = Field(None, min_length=8, max_length=100)\n    is_active: Optional[bool] = None\n\nclass UserResponse(UserBase):\n    id: str\n    is_active: bool\n    is_verified: bool\n    created_at: datetime\n    updated_at: datetime\n    \n    class Config:\n        from_attributes = True\n\nclass UserLogin(BaseModel):\n    email: EmailStr\n    password: str\n\nclass PasswordChange(BaseModel):\n    old_password: str\n    new_password: str = Field(..., min_length=8, max_length=100)
+import uuid
+from datetime import datetime
+from typing import Optional
+
+from app.models.user import UserRole
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+class UserBase(BaseModel):
+    email: EmailStr
+    full_name: str = Field(..., min_length=1, max_length=255)
+    role: UserRole = UserRole.CANDIDATE
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class UserCreate(UserBase):
+    password: str = Field(..., min_length=8, max_length=100)
+
+    @field_validator("password")
+    @classmethod
+    def bcrypt_password_byte_limit(cls, value):
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must be no more than 72 UTF-8 bytes")
+        return value
+
+
+class UserUpdate(BaseModel):
+    full_name: Optional[str] = Field(None, max_length=255)
+    password: Optional[str] = Field(None, min_length=8, max_length=100)
+    is_active: Optional[bool] = None
+
+
+class UserResponse(UserBase):
+    id: uuid.UUID
+    is_active: bool
+    is_verified: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+    @field_validator("password")
+    @classmethod
+    def bcrypt_password_byte_limit(cls, value):
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must be no more than 72 UTF-8 bytes")
+        return value
+
+
+class PasswordChange(BaseModel):
+    old_password: str
+    new_password: str = Field(..., min_length=8, max_length=100)
+
+    @field_validator("new_password")
+    @classmethod
+    def bcrypt_password_byte_limit(cls, value):
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must be no more than 72 UTF-8 bytes")
+        return value
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(..., min_length=16, max_length=512)
+    new_password: str = Field(..., min_length=8, max_length=100)
+
+    @field_validator("new_password")
+    @classmethod
+    def bcrypt_password_byte_limit(cls, value):
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must be no more than 72 UTF-8 bytes")
+        return value

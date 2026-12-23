@@ -320,7 +320,12 @@ export default function Assistant({
         },
         body: JSON.stringify({
           messages: payload,
-          allow_read_tools: !!activeOrg && !writing,
+          // Offering tools on every turn can turn ordinary recall questions
+          // into organization lookups and discard the conversational answer.
+          allow_read_tools:
+            !!activeOrg &&
+            !writing &&
+            /\b(?:operations_brief|company_policy|leave_overview|tasks?|approvals?|priorities|agenda|upcoming meetings?|scheduled interviews?|attendance|leave balance|company polic(?:y|ies))\b/i.test(inputText),
         }),
       });
       if (response.status === 401) {

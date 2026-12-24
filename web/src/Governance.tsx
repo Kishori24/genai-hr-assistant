@@ -132,7 +132,7 @@ export default function Governance() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `orgix-audit-logs.${format}`;
+    a.download = `veymant-audit-logs.${format}`;
     a.click();
     URL.revokeObjectURL(url);
     setNotice(`Exported redacted audit logs (${format.toUpperCase()}).`);

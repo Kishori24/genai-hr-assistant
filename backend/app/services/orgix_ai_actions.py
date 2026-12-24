@@ -1,4 +1,4 @@
-"""Deterministic, constrained natural-language action parser for Orgix AI.
+"""Deterministic, constrained natural-language action parser for Veymant AI.
 
 This module intentionally does NOT call an LLM or expose arbitrary tools.
 Only the explicit ``invite_employee`` action is supported in Phase 1.
@@ -164,7 +164,7 @@ def parse_invite_instruction(
         return ParseResult(
             supported=False,
             error_message=(
-                "That action is not supported by Orgix AI. Currently supported action: "
+                "That action is not supported by Veymant AI. Currently supported action: "
                 "invite a user with a valid email and role (employee, hr, or admin)."
             ),
         )

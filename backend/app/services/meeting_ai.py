@@ -235,7 +235,7 @@ async def coordinate_meeting_nl(
 
     valid_ids = {emp["id"] for emp in employees}
     system = (
-        "You are Orgix AI, an enterprise HR meeting coordinator. "
+        "You are Veymant AI, an enterprise HR meeting coordinator. "
         "Parse the HR user's instruction into a single JSON object. "
         "Never invent employee IDs, calendar availability, or meeting URLs. "
         "Use UTC ISO-8601 timestamps ending in Z."
@@ -324,7 +324,7 @@ async def summarize_meeting_transcript(
 
     valid_ids = {emp["id"] for emp in employees}
     system = (
-        "You are Orgix AI producing factual, concise Minutes of Meeting from a consented transcript. "
+        "You are Veymant AI producing factual, concise Minutes of Meeting from a consented transcript. "
         "Include ONLY statements grounded in the transcript. Never invent decisions or assignees."
     )
     user = (

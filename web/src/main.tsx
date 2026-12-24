@@ -2,10 +2,12 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App, { consumeInviteFragment, consumeResetFragment } from "./App";
 import "./style.css";
+import "./veymant.css";
 
 import { API_ORIGIN } from "./apiOrigin";
 const offer = location.hash.startsWith("#offer=") ? location.hash.slice(7) : "";
 if (offer) history.replaceState(null, "", location.pathname);
+import { ThemePicker } from "./Brand";
 function ResponsePage() {
   const [terms, show] = React.useState<{
       terms: string;
@@ -50,7 +52,7 @@ function ResponsePage() {
   return (
     <main className="shell">
       <section className="panel">
-        <h1>Orgix ? Private offer</h1>
+        <ThemePicker/><h1>Veymant | Private offer</h1>
         {message && <p role="alert">{message}</p>}
         {!terms ? (
           <button className="primary" disabled={busy} onClick={() => read()}>

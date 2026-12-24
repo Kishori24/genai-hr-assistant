@@ -420,7 +420,7 @@ export default function Assistant({
   return (
     <div className="chat">
       <div className="row">
-        <h1>Orgix AI</h1>
+        <h1>Veymant AI</h1>
         <button className="historyLink" onClick={() => go("History")}>
           <ChatHistory />
           Chat history
@@ -505,7 +505,7 @@ export default function Assistant({
         <section className="operations-brief" aria-label="Operations brief">
           <h2>{activeOrg.name}</h2>
           <p>
-            Orgix records / Checked{" "}
+            Veymant records / Checked{" "}
             {new Date(brief.checked_at).toLocaleString()}
           </p>
           {brief.items.map((item) => (
@@ -579,7 +579,7 @@ export default function Assistant({
         <div className="thread" aria-busy={busy}>
           {messages.map((m, i) => (
             <article key={i} className={m.role}>
-              <b>{m.role === "user" ? "You" : "Orgix"}</b>
+              <b>{m.role === "user" ? "You" : "Veymant"}</b>
               <MessageBody content={m.content} />
               {m.role === "assistant" && (
                 <button
@@ -621,7 +621,7 @@ export default function Assistant({
           value={draft}
           onChange={(e) => set(e.target.value)}
           maxLength={12000}
-          placeholder="Message Orgix…"
+          placeholder="Message Veymant…"
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
@@ -698,7 +698,7 @@ export function Job() {
         </div>
         <div className="chips">
           <button type="submit" value="ai" className="solid">
-            Generate with Orgix AI
+            Generate with Veymant AI
           </button>
           <button type="submit">Format without AI</button>
         </div>
@@ -711,7 +711,7 @@ export function Job() {
             onChange={(e) => set(e.target.value)}
           />
           <div className="chips">
-            <button onClick={() => download(new Blob([text]), "orgix-role.md")}>
+            <button onClick={() => download(new Blob([text]), "veymant-role.md")}>
               Download
             </button>
             <button

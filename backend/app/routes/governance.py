@@ -397,7 +397,7 @@ def export_audit_logs(
         "X-Content-Type-Options": "nosniff",
     }
     if format == "json":
-        headers["Content-Disposition"] = 'attachment; filename="orgix-audit-logs.json"'
+        headers["Content-Disposition"] = 'attachment; filename="veymant-audit-logs.json"'
         return Response(
             content=json.dumps({"items": records, "count": len(records)}, indent=2),
             media_type="application/json",
@@ -429,7 +429,7 @@ def export_audit_logs(
                 _csv_safe(json.dumps(r["metadata"], sort_keys=True)),
             ]
         )
-    headers["Content-Disposition"] = 'attachment; filename="orgix-audit-logs.csv"'
+    headers["Content-Disposition"] = 'attachment; filename="veymant-audit-logs.csv"'
     return Response(
         content=buf.getvalue(), media_type="text/csv; charset=utf-8", headers=headers
     )

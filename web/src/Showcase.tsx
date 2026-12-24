@@ -16,10 +16,10 @@ import {
 
 const journeys = [
   {
-    label: "Hiring",
+    label: "Talent",
     icon: BriefcaseBusiness,
     description:
-      "Bring candidates, interviews and hiring decisions together. Keep the evidence behind every offer in view.",
+      "From discovering exceptional talent to making confident hiring decisions.",
     steps: [
       ["Candidates", Users],
       ["Interviews", CalendarDays],
@@ -31,7 +31,7 @@ const journeys = [
     label: "Workforce",
     icon: Users,
     description:
-      "Give employees one place to manage their time and HR teams a clear view of requests and approvals.",
+      "Connect your people, simplify operations and build better workplaces.",
     steps: [
       ["Onboarding", UserPlus],
       ["Attendance", Clock3],
@@ -40,10 +40,10 @@ const journeys = [
     ],
   },
   {
-    label: "Orgix AI",
+    label: "Veymant AI",
     icon: Sparkles,
     description:
-      "Ask about approved policies, prepare interview questions and review suggested actions before you confirm.",
+      "Turn complex HR tasks into intelligent actions with your AI-powered workforce assistant.",
     steps: [
       ["Ask", Sparkles],
       ["Policies", BookOpen],
@@ -58,13 +58,47 @@ export default function Showcase() {
   const journey = journeys[active];
   return (
     <div className="showcase">
-      <div className="overline">Enterprise HR workspace</div>
+      <svg
+        aria-hidden="true"
+        className="constellation"
+        viewBox="0 0 760 280"
+        fill="none"
+      >
+        <g stroke="currentColor" strokeWidth="1.2">
+          <path d="M0 222 Q133 41 300 167 T760 46" />
+          <path d="M0 263 Q149 14 300 167 T760 110" />
+          <path d="M0 176 Q130 95 300 167 T760 13" />
+          <path d="M70 202 L190 120 300 167 456 213 614 159 693 109" />
+        </g>
+        {[
+          [70, 202],
+          [190, 120],
+          [300, 167],
+          [456, 213],
+          [614, 159],
+          [693, 109],
+        ].map(([x, y], i) => (
+          <circle
+            key={x}
+            cx={x}
+            cy={y}
+            r={i === 2 ? 7 : 4}
+            fill={i === 2 ? "#e3bf80" : "currentColor"}
+            style={{ animationDelay: i * 0.45 + "s" }}
+          />
+        ))}
+      </svg>
+      <div className="overline">The Intelligent HR Workspace</div>
       <h1>
-        From first hire
+        Beyond managing people.
         <br />
-        to <em>every day.</em>
+        <em>Empowering potential.</em>
       </h1>
-      <div className="journeys" role="group" aria-label="Explore Orgix">
+      <p className="mission">
+        One intelligent platform for people, decisions and everything in
+        between.
+      </p>
+      <div className="journeys" role="group" aria-label="Explore Veymant">
         {journeys.map(({ label, icon: Icon }, index) => (
           <button
             key={label}

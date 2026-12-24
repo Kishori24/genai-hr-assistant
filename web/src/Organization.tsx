@@ -374,14 +374,14 @@ export function OrgixAiActionsPanel({
   if (!orgsSupported) return null;
   if (!activeOrg) {
     return (
-      <Panel title="Orgix AI Actions">
+      <Panel title="Veymant AI Actions">
         <p>Create or join an organization to run authorized HR actions.</p>
       </Panel>
     );
   }
   if (!canAct) {
     return (
-      <Panel title="Orgix AI Actions">
+      <Panel title="Veymant AI Actions">
         <p>
           Your role in <b>{activeOrg.name}</b> is{" "}
           <span className="org-badge">{activeOrg.role}</span>. Only owner,
@@ -533,7 +533,7 @@ export function OrgixAiActionsPanel({
 
   return (
     <Panel
-      title="Orgix AI Authorized Action"
+      title="Veymant AI Authorized Action"
       action={<span className="org-badge">{activeOrg.role}</span>}
     >
       <p>
@@ -967,7 +967,7 @@ function OrganizationTenantContent({
         {(
           [
             ["overview", "Overview"],
-            ...(staff ? [["ai", "Orgix AI Actions"]] : []),
+            ...(staff ? [["ai", "Veymant AI Actions"]] : []),
             ["members", `Members (${members.length})`],
             ...(staff ? [["invites", `Invitations (${invites.length})`]] : []),
             ...(staff ? [["audit", "Audit Log"]] : []),
@@ -1130,7 +1130,7 @@ function OrganizationTenantContent({
         <Panel title="Invitations">
           {invites.length === 0 ? (
             <Empty>
-              No invitations yet. Use Orgix AI Actions to invite someone.
+              No invitations yet. Use Veymant AI Actions to invite someone.
             </Empty>
           ) : (
             invites.map((inv) => (

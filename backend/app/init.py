@@ -20,7 +20,7 @@ def create_app() -> FastAPI:
     """Create and configure FastAPI application."""
 
     app = FastAPI(
-        title="Orgix API",
+        title="Veymant API",
         description="AI-powered HR Interview and Candidate Management System",
         version="1.0.0",
         docs_url="/api/docs",
@@ -60,7 +60,7 @@ def create_app() -> FastAPI:
     @app.get("/", tags=["Root"])
     async def root():
         return {
-            "message": "Welcome to Orgix API",
+            "message": "Welcome to Veymant API",
             "version": "1.0.0",
             "docs": "/api/docs",
         }
@@ -68,7 +68,7 @@ def create_app() -> FastAPI:
     # Startup event
     @app.on_event("startup")
     async def startup_event():
-        logger.info("Starting Orgix API")
+        logger.info("Starting Veymant API")
         try:
             create_tables()
             logger.info("Database initialized successfully")
@@ -78,7 +78,7 @@ def create_app() -> FastAPI:
     # Shutdown event
     @app.on_event("shutdown")
     async def shutdown_event():
-        logger.info("Shutting down Orgix API")
+        logger.info("Shutting down Veymant API")
 
     return app
 

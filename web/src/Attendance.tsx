@@ -357,7 +357,7 @@ export default function Attendance() {
             </div>
           </div>
           <small>
-            Orgix records clock events on the server. No location, keyboard or
+            Veymant records clock events on the server. No location, keyboard or
             camera monitoring.
           </small>
           <Shifts />

@@ -1,3 +1,4 @@
+import {ThemePicker} from "./Brand";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Panel, useSpace, errorText } from "./shared";
 
@@ -134,16 +135,8 @@ export function Settings() {
         <button onClick={logout}>Log out</button>
       </div>
       <Panel title="Preferences">
-        {(["dark", "alerts"] as const).map((k) => (
-          <label className="line" key={k}>
-            <input
-              type="checkbox"
-              checked={local[k]}
-              onChange={() => save({ [k]: !local[k] })}
-            />
-            {k === "dark" ? "Dark theme" : "In-app activity notifications"}
-          </label>
-        ))}
+        <ThemePicker expanded/>
+        <label className="line"><input type="checkbox" checked={local.alerts} onChange={()=>save({alerts:!local.alerts})}/>In-app activity notifications</label>
       </Panel>
       <div className="grid">
         <Panel title="Security">

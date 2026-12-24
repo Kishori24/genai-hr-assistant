@@ -157,7 +157,7 @@ export default function Helpdesk({ initial }: { initial: string }) {
             </form>
             {results && checked && (
               <small>
-                Orgix policy library / Checked{" "}
+                Veymant policy library / Checked{" "}
                 {new Date(checked).toLocaleString()}
               </small>
             )}

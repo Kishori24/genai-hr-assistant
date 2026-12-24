@@ -117,7 +117,12 @@ function Bars({
               </>
             );
             return choose ? (
-              <button key={s} className="hbar" onClick={() => choose(s)}>
+              <button
+                key={s}
+                className="hbar"
+                title={readable(s) + " / " + n + " of " + total}
+                onClick={() => choose(s)}
+              >
                 {label}
               </button>
             ) : (
@@ -133,7 +138,13 @@ function Bars({
 function stageColor(i: number) {
   return ["var(--accent)", "var(--copper)", "var(--iris)", "var(--sub)"][i % 4];
 }
-export default function Talent({ view }: { view: string }) {
+export default function Talent({
+  view,
+  recent,
+}: {
+  view: string;
+  recent?: { page: string; text: string; at: string }[];
+}) {
   const { activeOrg, api, go, ask, user } = useSpace();
   const [data, load] = useState<Pipeline>(),
     [identity, identify] = useState<Identity>(),
@@ -576,6 +587,7 @@ export default function Talent({ view }: { view: string }) {
           </div>
         </>
       )}
+      {dashboard && <Workday key={org.id} orgId={org.id} recent={recent} />}
       <section id="candidate-list" className="box">
         <div className="row">
           <h2>
@@ -954,5 +966,83 @@ function Evidence({ id }: { id: string }) {
         </div>
       ))}
     </form>
+  );
+}
+
+function Workday({
+  orgId,
+  recent,
+}: {
+  orgId: string;
+  recent?: { page: string; text: string; at: string }[];
+}) {
+  const { api, go } = useSpace();
+  const [time, setTime] = useState<string>(),
+    [leave, setLeave] = useState<string>();
+  useEffect(() => {
+    let active = true;
+    const base = "/organizations/" + orgId;
+    const load = () => {
+      void api(base + "/attendance?offset=0")
+        .then((r) => {
+          if (active) setTime(r.open ? "Clocked in" : "Clocked out");
+        })
+        .catch(() => {
+          if (active) setTime("Unavailable");
+        });
+      void api(base + "/leave?year=" + new Date().getUTCFullYear())
+        .then((r) => {
+          if (active)
+            setLeave(
+              r.policy ? r.policy.remaining + " days left" : "No policy set",
+            );
+        })
+        .catch(() => {
+          if (active) setLeave("Unavailable");
+        });
+    };
+    load();
+    const id = setInterval(() => {
+      if (!document.hidden) load();
+    }, 60000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, [orgId]);
+  return (
+    <div className="split workday">
+      <section className="box">
+        <h2>My workday</h2>
+        <button onClick={() => go("Attendance")}>
+          <Clock3 />
+          Attendance<strong>{time ?? "Loading..."}</strong>
+          <ArrowUpRight />
+        </button>
+        <button onClick={() => go("Leave")}>
+          <CalendarDays />
+          Paid leave<strong>{leave ?? "Loading..."}</strong>
+          <ArrowUpRight />
+        </button>
+      </section>
+      <section className="box">
+        <div className="row">
+          <h2>Recent activity</h2>
+          <button onClick={() => go("Employees")}>
+            Directory <ArrowUpRight />
+          </button>
+        </div>
+        {recent?.length ? (
+          recent.slice(0, 3).map((item, i) => (
+            <button key={i} onClick={() => go(item.page)}>
+              {item.text}
+              <small>{new Date(item.at).toLocaleDateString()}</small>
+            </button>
+          ))
+        ) : (
+          <p className="quiet">No recent updates to display.</p>
+        )}
+      </section>
+    </div>
   );
 }

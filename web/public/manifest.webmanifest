@@ -1,11 +1,11 @@
 {
-  "name": "Orgix — AI-powered HR workspace",
-  "short_name": "Orgix",
-  "description": "A thoughtful AI-powered HR workspace for career growth and people operations.",
+  "name": "Veymant \u2014 Intelligence behind every move.",
+  "short_name": "Veymant",
+  "description": "Agentic AI-powered HR and Workforce Intelligence Platform",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#2563EB",
+  "background_color": "#0b1c32",
+  "theme_color": "#0b1c32",
   "icons": [
     {
       "src": "/favicon.svg",

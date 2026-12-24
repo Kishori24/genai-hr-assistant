@@ -1,3 +1,4 @@
+import {ThemePicker, Password, Loading} from "./Brand"
 import { API_ORIGIN } from "./apiOrigin";
 import Workspace from './Workspace'
 import Showcase from './Showcase'
@@ -469,7 +470,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
       </Suspense>
     )
   }
-  if (!showReset && token && !profileLoaded) return <div className="skeleton">Loading Orgix…</div>
+  if (!showReset && token && !profileLoaded) return <Loading/>
   if (!showReset && token && failed) return <div className="shell"><p>{error}</p><button onClick={()=>reload(retry+1)}>Retry</button><button onClick={signOut}>Log out</button></div>
   const validatedUser = user && candidate && typeof candidate.user_id === 'string' && candidate.user_id === user.id ? user : null
   if (!showReset && token && validatedUser && candidate && !pendingApplicationTarget) return <Workspace key={candidate.user_id} user={validatedUser} profile={candidate} setProfile={setCandidate} logout={signOut} clear={clearSession} token={token}
@@ -488,14 +489,14 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
     }}/>
   return <main className="shell portal">
     <header className="topbar">
-      <a className="brand" href="#"><img className="brand-icon" src="/favicon.svg" alt="" /> Orgix <small>HR INTELLIGENCE</small></a>
-      <span className="top-right">PEOPLE OPERATIONS</span>
+      <a className="brand" href="#"><img className="brand-icon" src="/favicon.svg" alt="" /> Veymant <small>Workforce Intelligence</small></a>
+      <span className="top-right">Work Reimagined</span><ThemePicker/>
     </header>
     <section className="hero">
       <Showcase />
       <div className="panel">
         {showReset ? <>
-          <div className="panel-head"><div><span className="step">ACCOUNT RECOVERY</span><h2>Choose a new password.</h2><p>Enter a new password for your Orgix account. Existing sessions will be signed out.</p></div><div className="spark">✧</div></div>
+          <div className="panel-head"><div><span className="step">ACCOUNT RECOVERY</span><h2>Choose a new password.</h2><p>Enter a new password for your Veymant account. Existing sessions will be signed out.</p></div><img className="authMark" width="40" height="40" src="/favicon.svg" alt="" /></div>
           {resetToken ? (
             <form onSubmit={resetSubmit} className="form">
               <label>NEW PASSWORD<input name="new_password" type="password" placeholder="At least 8 characters" autoComplete="new-password" required minLength={8} maxLength={100} /></label>
@@ -510,7 +511,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
           </div>
           <p className="secure">▣ &nbsp; Your information stays private and secure.</p>
         </> : mode === 'forgot' && !token ? <>
-          <div className="panel-head"><div><span className="step">ACCOUNT RECOVERY</span><h2>Reset your password.</h2><p>Enter your account email and we’ll send you a single-use reset link.</p></div><div className="spark">✧</div></div>
+          <div className="panel-head"><div><span className="step">ACCOUNT RECOVERY</span><h2>Reset your password.</h2><p>Enter your account email and we’ll send you a single-use reset link.</p></div><img className="authMark" width="40" height="40" src="/favicon.svg" alt="" /></div>
           <form onSubmit={forgotSubmit} className="form">
             <label>WORK EMAIL<input name="email" type="email" placeholder="you@company.com" autoComplete="email" required /></label>
             <button className="primary" disabled={busy}>{busy ? 'Please wait…' : 'Send reset link'} <span>↗</span></button>
@@ -521,7 +522,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
           </div>
           <p className="secure">▣ &nbsp; Your information stays private and secure.</p>
         </> : !token ? <>
-          <div className="panel-head"><div><span className="step">WELCOME</span><h2>{mode === 'login' ? 'Good to see you.' : 'Join your workspace.'}</h2><p>{mode === 'login' ? 'Sign in to continue to your HR workspace.' : 'Use your work invitation or a verified organization setup code.'}</p></div><div className="spark">✧</div></div>
+          <div className="panel-head"><div><span className="step">YOUR INTELLIGENT WORKSPACE</span><h2>{mode === 'login' ? 'Welcome to Veymant.' : 'Build a better workplace.'}</h2><p>{mode === 'login' ? 'A smarter way to manage people begins here.' : 'Use your work invitation or a verified organization setup code.'}</p></div><img className="authMark" width="40" height="40" src="/favicon.svg" alt="" /></div>
           {pendingInviteToken && <p className="notice" role="status">Organization invitation detected. Sign in or create an account with the invited email to accept it.</p>}
           {pendingApplicationTarget && (
             <p className="notice" role="status">
@@ -531,7 +532,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
               </button>
             </p>
           )}
-          <div className="switch"><button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setNotice('') }}>Sign in</button><button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setError(''); setNotice('') }}>Join or set up</button></div>
+          <div className="switch"><button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setNotice('') }}>Sign in</button><button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setError(''); setNotice('') }}>Get started</button></div>
           <form onSubmit={authSubmit} className="form">
             {mode==='register' && !pendingInviteToken && <>
               <label>INVITATION OR SETUP CODE<input type="password" autoComplete="off" name="invitation" required minLength={16} maxLength={512}/></label>
@@ -539,17 +540,17 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
             </>}
             {mode === 'register' && <label>FULL NAME<input name="name" placeholder="Your name" required minLength={1} maxLength={255} /></label>}
             <label>WORK EMAIL<input name="email" type="email" placeholder="you@company.com" autoComplete="email" required /></label>
-            <label>PASSWORD<input name="password" type="password" placeholder="At least 8 characters" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={8} /></label>
-            <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in to workspace' : 'Create your account'} <span>↗</span></button>
+            <Password key={mode} registration={mode==='register'} />
+            <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Enter your workspace' : 'Create your account'} <span>↗</span></button>
           </form>
           {mode === 'login' && <div className="form-links"><button type="button" className="text-link" onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</button></div>}
-          {error && <p className="error">{error}</p>}{notice && <p className="notice">{notice}</p>}
+          {error && <p className="error" role="alert">{error}</p>}{notice && <p className="notice">{notice}</p>}
           <p className="secure">▣ &nbsp; Your information stays private and secure.</p>
         </> : <>
           <button onClick={signOut}>Sign out</button>
         </>}
       </div>
     </section>
-    <footer><span>ORGIX <b>·</b> HIRE SMARTER. MANAGE EFFORTLESSLY. WORK HUMANLY.</span><span>BUILT FOR PEOPLE, NOT PROCESSES</span></footer>
+    <footer><span>Veymant &nbsp; / &nbsp; Intelligence behind every move.</span><span>Workforce Intelligence</span></footer>
   </main>
 }

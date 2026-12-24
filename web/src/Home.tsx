@@ -122,11 +122,11 @@ export function Home() {
           <input
             name="q"
             aria-label="What would you like me to help you with today?"
-            placeholder="Ask Orgix anything…"
+            placeholder="Ask Veymant anything…"
             required
             maxLength={10000}
           />
-          <button className="solid" aria-label="Ask Orgix">
+          <button className="solid" aria-label="Ask Veymant">
             <ArrowUp />
           </button>
         </form>

@@ -204,7 +204,7 @@ export default function Grievances() {
               <strong>Save this anonymous tracking receipt (shown once)</strong>
               <p>Case number: <code>{receipt.case_number}</code></p>
               <p>Tracking token: <code>{receipt.tracking_token}</code></p>
-              <small>Orgix does not store your user account on anonymous submissions.</small>
+              <small>Veymant does not store your user account on anonymous submissions.</small>
             </div>
           )}
           <div className="rec-form-grid">

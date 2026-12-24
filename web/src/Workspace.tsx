@@ -1,3 +1,4 @@
+import { ThemePicker, useTheme, Loading } from "./Brand";
 import {
   Fragment,
   useState,
@@ -121,7 +122,7 @@ const talentPages = [
 ];
 const labels: Record<string, string> = {
   Dashboard: "HR Dashboard",
-  "AI Assistant": "Orgix AI",
+  "AI Assistant": "Veymant AI",
   Announcements: "Notifications",
   Recruitment: "Job Requisitions",
   Employees: "Employee Directory",
@@ -589,7 +590,7 @@ export default function Workspace(props: Props) {
     .slice(0, 10);
   const orgKey = activeOrg?.id || "none";
   const screens: Record<string, React.ReactNode> = {
-    Dashboard: <Talent key={orgKey} view="Dashboard" />,
+    Dashboard: <Talent key={orgKey} view="Dashboard" recent={feed?.recent} />,
     Organization: <OrganizationPage />,
     Employees: <EmployeesPage key={orgKey} />,
     Attendance: <Attendance key={orgKey + activityVisit} />,
@@ -649,6 +650,7 @@ export default function Workspace(props: Props) {
       },
     };
   }
+  const theme = useTheme();
   const [wide, setWide] = useState(false);
   const sectionTitle = sections.find(([, names]) =>
     names.some((n) => n === page),
@@ -661,7 +663,7 @@ export default function Workspace(props: Props) {
     .join("")
     .toUpperCase();
 
-  if (!ready) return <div className="skeleton">Loading Orgix…</div>;
+  if (!ready) return <Loading />;
   return (
     <Context.Provider
       value={{
@@ -687,7 +689,7 @@ export default function Workspace(props: Props) {
       <MotionConfig reducedMotion="user">
         <div
           className={
-            "space " + (local.dark ? "night" : "") + (wide ? " wide" : "")
+            "space " + (theme === "dark" ? "night" : "") + (wide ? " wide" : "")
           }
         >
           {menu && (
@@ -707,7 +709,7 @@ export default function Workspace(props: Props) {
             </button>
             <button className="logo" onClick={() => go("Dashboard")}>
               <img src="/favicon.svg" alt="" />
-              Orgix
+              Veymant
             </button>
             <button
               className="railToggle"
@@ -754,6 +756,7 @@ export default function Workspace(props: Props) {
                 </section>
               )}
             </div>
+            <ThemePicker />
             <button
               aria-label="Notifications"
               onClick={() => {

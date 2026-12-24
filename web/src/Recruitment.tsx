@@ -1,3 +1,4 @@
+import {ThemePicker} from "./Brand";
 import { API_ORIGIN } from "./apiOrigin";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -1608,10 +1609,10 @@ function PublicCareersBoardView({
 
   return (
     <div className="space careers-shell">
-      <header className="careers-topbar">
+      <header className="careers-topbar"><ThemePicker/>
         <button type="button" className="careers-brand" onClick={onExit}>
           <img src="/favicon.svg" alt="" />
-          <span>Orgix</span>
+          <span>Veymant</span>
           <small>CAREERS</small>
         </button>
         <button type="button" className="chips-btn" onClick={onExit}>
@@ -1635,7 +1636,7 @@ function PublicCareersBoardView({
                 </a>
               )}
               <button type="button" className="chips-btn" onClick={onExit}>
-                {signedIn ? "Return to workspace" : "Go to Orgix sign in"}
+                {signedIn ? "Return to workspace" : "Go to Veymant sign in"}
               </button>
             </div>
           </section>
@@ -1714,7 +1715,7 @@ function PublicCareersBoardView({
 
                 <div className="careers-description">{detail.job.description}</div>
 
-                <p>Contact the hiring team directly to apply. Orgix accounts are for authorized staff.</p>
+                <p>Contact the hiring team directly to apply. Veymant accounts are for authorized staff.</p>
               </section>
             </>
           ) : null
@@ -1841,7 +1842,7 @@ function PublicCareersBoardView({
       </div>
 
       <footer className="careers-footer">
-        <span>ORGIX · {ORG_TAGLINE.toUpperCase()}</span>
+        <span>VEYMANT · {ORG_TAGLINE.toUpperCase()}</span>
       </footer>
     </div>
   );
@@ -2021,7 +2022,7 @@ function JobApplicationCard({
       <section className="app-card" aria-label="Apply for this role">
         <h2>Apply for this role</h2>
         <p className="rec-tight">
-          Sign in or create an Orgix account to apply for <strong>{jobTitle}</strong> at{" "}
+          Sign in or create an Veymant account to apply for <strong>{jobTitle}</strong> at{" "}
           <strong>{orgName}</strong>. You will preview the limited fields shared with the
           hiring team and give explicit consent before submitting.
         </p>
@@ -2050,7 +2051,7 @@ function JobApplicationCard({
       <section className="app-card" aria-label="Apply for this role">
         <h2>Complete your profile to apply</h2>
         <p className="rec-tight">
-          Before applying to <strong>{jobTitle}</strong>, complete your basic Orgix
+          Before applying to <strong>{jobTitle}</strong>, complete your basic Veymant
           candidate profile so you can review exactly which fields are shared.
         </p>
         <div className="line rec-actions-left">
@@ -2106,7 +2107,7 @@ function JobApplicationCard({
           {preview?.existing_application?.created_at
             ? ` Submitted ${fmtDate(preview.existing_application.created_at)}.`
             : ""}
-          {" "}Human reviewers handle all stage moves — Orgix does not automatically reject or
+          {" "}Human reviewers handle all stage moves — Veymant does not automatically reject or
           hire candidates.
         </p>
         {onOpenMyApplications && (
@@ -2307,7 +2308,7 @@ export function MyApplicationsPage() {
       </div>
 
       <p className="careers-readonly-notice" role="status">
-        Human hiring teams review every application. Orgix does not automatically reject, rank,
+        Human hiring teams review every application. Veymant does not automatically reject, rank,
         or hire candidates.
       </p>
 

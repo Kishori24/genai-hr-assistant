@@ -179,7 +179,7 @@ export default function Meetings({ initial = "" }: { initial?: string }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [availability, setAvailability] = useState<Availability | null>(null);
 
-  // Orgix AI coordinator state
+  // Veymant AI coordinator state
   const [aiPrompt, setAiPrompt] = useState(initial);
   const [aiPlan, setAiPlan] = useState<AIPlan | null>(null);
 
@@ -400,7 +400,7 @@ export default function Meetings({ initial = "" }: { initial?: string }) {
       await loadSchedule();
       setNotice(
         saved.sync_status === "not_configured" || saved.sync_status === "failed"
-          ? `Meeting saved in Orgix. External sync status: ${saved.sync_status} (${saved.sync_error ?? "check Integrations"}).`
+          ? `Meeting saved in Veymant. External sync status: ${saved.sync_status} (${saved.sync_error ?? "check Integrations"}).`
           : current
             ? "Meeting rescheduled."
             : "Meeting scheduled.",
@@ -522,7 +522,7 @@ export default function Meetings({ initial = "" }: { initial?: string }) {
               }}
             >
               <label>
-                Orgix AI meeting coordinator
+                Veymant AI meeting coordinator
                 <input
                   value={aiPrompt}
                   onChange={(e) => setAiPrompt(e.target.value)}
@@ -532,7 +532,7 @@ export default function Meetings({ initial = "" }: { initial?: string }) {
               </label>
               <div className="leave-bar">
                 <button className="solid" disabled={busy || aiPrompt.trim().length < 4}>
-                  Plan with Orgix AI
+                  Plan with Veymant AI
                 </button>
                 <label className="line" style={{ gap: 6, marginLeft: "auto" }}>
                   <input
@@ -652,7 +652,7 @@ export default function Meetings({ initial = "" }: { initial?: string }) {
                 <label>
                   Sync to external provider (optional)
                   <select value={formProvider} onChange={(e) => setFormProvider(e.target.value)}>
-                    <option value="">Orgix calendar only</option>
+                    <option value="">Veymant calendar only</option>
                     {Object.entries(PROVIDER_LABELS).map(([pid, label]) => (
                       <option key={pid} value={pid}>
                         {label}
@@ -1183,7 +1183,7 @@ export default function Meetings({ initial = "" }: { initial?: string }) {
       {tab === "integrations" && data?.staff && (
         <>
           <small>
-            Official OAuth integrations for calendar & video providers. Orgix never fabricates meeting links or
+            Official OAuth integrations for calendar & video providers. Veymant never fabricates meeting links or
             calendar availability.
           </small>
           {providers.map((prov) => (

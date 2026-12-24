@@ -384,7 +384,7 @@ export type WorkspaceState = {
   pendingInviteToken: string;
   clearPendingInvite: () => void;
 };
-export const ORG_TAGLINE = "Hire Smarter. Manage Effortlessly. Work Humanly.";
+export const ORG_TAGLINE = "Intelligence behind every move.";
 export const isStaffRole = (role?: OrgRole | string | null) =>
   role === "owner" || role === "admin" || role === "hr";
 export const Context = createContext<WorkspaceState>(null!);

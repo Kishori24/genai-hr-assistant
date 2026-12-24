@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://localhost:5173",
-        "https://genai-hr-assistant-web.vercel.app",
+        "https://veymant.vercel.app",
     ]
     CORS_ALLOW_CREDENTIALS: bool = True
     CORS_ALLOW_METHODS: List[str] = ["*"]
@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Email & Password Reset Configuration
-    FRONTEND_URL: str = "https://genai-hr-assistant-web.vercel.app"
+    FRONTEND_URL: str = "https://veymant.vercel.app"
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
     EMAIL_PROVIDER: str = ""
     EMAIL_FROM: str = ""
@@ -145,7 +145,7 @@ class Settings(BaseSettings):
             or parsed.fragment
         ):
             raise ValueError(
-                "FRONTEND_URL must be an origin URL such as https://genai-hr-assistant-web.vercel.app"
+                "FRONTEND_URL must be an origin URL such as https://veymant.vercel.app"
             )
         self.FRONTEND_URL = frontend
 

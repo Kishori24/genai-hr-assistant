@@ -165,7 +165,7 @@ def redeem(db, user, token):
     from app.schemas.organization import InvitationTokenRequest
 
     if not token or len(token.strip()) < 16:
-        raise HTTPException(403, "Use a valid organization invitation to join Orgix.")
+        raise HTTPException(403, "Use a valid organization invitation to join Veymant.")
     accept_invitation(InvitationTokenRequest(token=token), db, str(user.id))
 
 

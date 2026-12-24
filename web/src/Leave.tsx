@@ -486,7 +486,7 @@ export default function Leave({ initial }: { initial: string }) {
                       onClick={() => setManual(false)}
                     >
                       <Sparkles />
-                      Orgix AI
+                      Veymant AI
                     </button>
                     <button
                       type="button"

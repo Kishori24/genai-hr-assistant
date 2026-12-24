@@ -65,7 +65,7 @@ export function Documents() {
                   2,
                 ),
               ]),
-              "orgix.json",
+              "veymant.json",
             )
           }
         >

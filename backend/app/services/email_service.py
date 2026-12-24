@@ -87,9 +87,9 @@ def is_email_configured() -> bool:
 
 
 def _build_reset_content(reset_url: str, expires_minutes: int) -> tuple[str, str, str]:
-    subject = "Reset your Orgix password"
+    subject = "Reset your Veymant password"
     text_body = (
-        "We received a request to reset your Orgix password.\n\n"
+        "We received a request to reset your Veymant password.\n\n"
         f"Open this link to choose a new password (expires in {expires_minutes} minutes):\n"
         f"{reset_url}\n\n"
         "This link can only be used once. If you did not request a password reset, "
@@ -97,7 +97,7 @@ def _build_reset_content(reset_url: str, expires_minutes: int) -> tuple[str, str
     )
     escaped_url = html.escape(reset_url, quote=True)
     html_body = (
-        "<p>We received a request to reset your Orgix password.</p>"
+        "<p>We received a request to reset your Veymant password.</p>"
         f'<p><a href="{escaped_url}">Reset your password</a> '
         f"(this single-use link expires in {expires_minutes} minutes).</p>"
         "<p>If you did not request a password reset, you can safely ignore this email.</p>"
@@ -129,7 +129,7 @@ def _send_via_resend(
         headers={
             "Authorization": f"Bearer {settings.RESEND_API_KEY.strip()}",
             "Content-Type": "application/json",
-            "User-Agent": "Orgix-Backend/1.0",
+            "User-Agent": "Veymant-Backend/1.0",
         },
     )
     context = ssl.create_default_context()

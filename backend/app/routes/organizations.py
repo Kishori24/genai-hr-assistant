@@ -1422,7 +1422,7 @@ def accept_invitation(
 
 
 # ---------------------------------------------------------------------------
-# Orgix AI Authorized Actions (Plan -> Explicit Confirm / Cancel -> Audit)
+# Veymant AI Authorized Actions (Plan -> Explicit Confirm / Cancel -> Audit)
 # ---------------------------------------------------------------------------
 
 
@@ -1602,7 +1602,7 @@ def confirm_ai_action(
     db: Session = Depends(get_db),
     current_user_id: str = Depends(get_current_user_id),
 ):
-    """Explicitly confirm and idempotently execute a pending Orgix AI action plan."""
+    """Explicitly confirm and idempotently execute a pending Veymant AI action plan."""
     # Lock the organization row first so confirmation is serialized against
     # concurrent role downgrades, member removals, cancellations, and sibling invites.
     org, actor = _get_org_and_membership(

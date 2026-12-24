@@ -70,6 +70,12 @@ import Helpdesk from "./Helpdesk";
 import "./workspace.css";
 import "./enterprise.css";
 import "./studio.css";
+import "./workbench.css";
+import {
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronRight as PathArrow,
+} from "lucide-react";
 const Assistant = lazy(() => import("./Assistant"));
 const Assignments = lazy(() => import("./Assignments"));
 const Payroll = lazy(() => import("./Payroll"));
@@ -643,6 +649,10 @@ export default function Workspace(props: Props) {
       },
     };
   }
+  const [wide, setWide] = useState(false);
+  const sectionTitle = sections.find(([, names]) =>
+    names.some((n) => n === page),
+  )?.[0];
   const initials = user.full_name
     .trim()
     .split(/\s+/)
@@ -675,7 +685,11 @@ export default function Workspace(props: Props) {
       }}
     >
       <MotionConfig reducedMotion="user">
-        <div className={"space " + (local.dark ? "night" : "")}>
+        <div
+          className={
+            "space " + (local.dark ? "night" : "") + (wide ? " wide" : "")
+          }
+        >
           {menu && (
             <button
               className="scrim"
@@ -695,11 +709,29 @@ export default function Workspace(props: Props) {
               <img src="/favicon.svg" alt="" />
               Orgix
             </button>
+            <button
+              className="railToggle"
+              aria-label={wide ? "Show sidebar" : "Hide sidebar"}
+              aria-expanded={!wide}
+              onClick={() => setWide(!wide)}
+            >
+              {wide ? <PanelLeftOpen /> : <PanelLeftClose />}
+            </button>
+            <div className="locationPath">
+              {sectionTitle && (
+                <>
+                  <span>{sectionTitle}</span>
+                  <PathArrow aria-hidden="true" />
+                </>
+              )}
+              <strong>{labels[page] || page}</strong>
+            </div>
             <div className="find">
               <Search />
               <input
                 id="finder"
-                aria-label="Search workspace" placeholder="Search"
+                aria-label="Search workspace"
+                placeholder="Search"
                 value={query}
                 onFocus={() => toggle("search")}
                 onChange={(e) => {
@@ -743,6 +775,10 @@ export default function Workspace(props: Props) {
               onClick={() => toggle(menu === "user" ? "" : "user")}
             >
               <b className="avatar">{initials}</b>
+              <span className="userCaption">
+                {user.full_name}
+                <small>{activeOrg?.role}</small>
+              </span>
               <ChevronDown />
             </button>
             {menu === "bell" && (
@@ -870,7 +906,7 @@ export default function Workspace(props: Props) {
                 transition={{ duration: 0.2 }}
               >
                 {orgsLoading && !activeOrg ? (
-                  <div className="skeleton">Loading workspace?</div>
+                  <div className="skeleton">Loading workspace...</div>
                 ) : (
                   screens[visiblePage]
                 )}

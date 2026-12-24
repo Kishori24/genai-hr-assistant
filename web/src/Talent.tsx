@@ -66,12 +66,20 @@ function Bars({
 }) {
   const rows = Object.entries(data);
   const total = rows.reduce((sum, [, n]) => sum + n, 0);
+  let offset = 0;
+  const arcs = rows.map(([, n], i) => {
+    const start = offset;
+    offset += total ? (100 * n) / total : 0;
+    return stageColor(i) + " " + start + "% " + offset + "%";
+  });
   const peak = Math.max(1, ...Object.values(data));
   return (
-    <section className="box distribution">
+    <section
+      className={"box distribution" + (choose && total ? " withRing" : "")}
+    >
       <div className="row">
         <h2>{title}</h2>
-        <strong>{total}</strong>
+        {(!choose || !total) && <strong>{total}</strong>}
       </div>
       {!total && (
         <p className="quiet">
@@ -81,41 +89,44 @@ function Bars({
         </p>
       )}
       {!!total && choose && (
-        <div className="composition" aria-hidden="true">
-          {rows.map(
-            ([label, n], i) =>
-              n > 0 && (
-                <i key={label} style={{ flex: n, background: stageColor(i) }} />
-              ),
-          )}
+        <div
+          className="stageWheel"
+          style={{ background: "conic-gradient(" + arcs.join(",") + ")" }}
+        >
+          <div>
+            <strong>{total}</strong>
+            <small>Applications</small>
+          </div>
         </div>
       )}
-      {!!total &&
-        rows.map(([s, n], i) => {
-          const label = (
-            <>
-              <span>
-                {choose && <i style={{ background: stageColor(i) }} />}
-                {readable(s)}
-              </span>
-              {choose ? (
-                <small>{Math.round((100 * n) / total)}%</small>
-              ) : (
-                <progress aria-label={s} value={n} max={peak} />
-              )}
-              <b>{n}</b>
-            </>
-          );
-          return choose ? (
-            <button key={s} className="hbar" onClick={() => choose(s)}>
-              {label}
-            </button>
-          ) : (
-            <div key={s} className="hbar">
-              {label}
-            </div>
-          );
-        })}
+      <div className="series">
+        {!!total &&
+          rows.map(([s, n], i) => {
+            const label = (
+              <>
+                <span>
+                  {choose && <i style={{ background: stageColor(i) }} />}
+                  {readable(s)}
+                </span>
+                {choose ? (
+                  <small>{Math.round((100 * n) / total)}%</small>
+                ) : (
+                  <progress aria-label={s} value={n} max={peak} />
+                )}
+                <b>{n}</b>
+              </>
+            );
+            return choose ? (
+              <button key={s} className="hbar" onClick={() => choose(s)}>
+                {label}
+              </button>
+            ) : (
+              <div key={s} className="hbar">
+                {label}
+              </div>
+            );
+          })}
+      </div>
     </section>
   );
 }
@@ -411,7 +422,7 @@ export default function Talent({ view }: { view: string }) {
   return (
     <div className="talent">
       {header}
-      <div className="row">
+      <div className="row toolsLine">
         <small>
           Updated {new Date(data.as_of + "Z").toLocaleTimeString()} · Refreshes
           every minute
@@ -501,7 +512,7 @@ export default function Talent({ view }: { view: string }) {
       {dashboard && (
         <>
           <div
-            className="statgrid"
+            className="statgrid overviewStrip"
             role="group"
             aria-label="Recruitment overview"
           >
@@ -539,14 +550,15 @@ export default function Talent({ view }: { view: string }) {
                     )
                   }
                 >
-                  <Icon />
+                  <Icon aria-hidden="true" />
+                  <ArrowUpRight className="statOpen" aria-hidden="true" />
                   <strong>{v ?? "—"}</strong>
                   <span>{k}</span>
                 </button>
               );
             })}
           </div>
-          <div className="split">
+          <div className="split breakdown">
             <Bars
               title="Applications by stage"
               data={data.stages}

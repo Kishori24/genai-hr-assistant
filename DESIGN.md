@@ -40,3 +40,6 @@ Use Inter Variable for the workspace, tabular numerals for data, and the existin
 
 ## Workspace entrance
 The [reference site](https://orgixapp.com/) informed the dark hero and strong type contrast. Orgix uses its own orbit motif, evergreen #092720 background, mint #A4EDCC emphasis and a warm white sign-in surface. Use the showcase for descriptive workflow steps only. Keep public content independent of private records. Below 811px the sign-in form comes first.
+
+## Signed-in workspace
+Use web/src/workbench.css for workspace-specific layout and studio.css for shared tokens. The rail and profile repeat the deep evergreen and orbit motif from the entrance. On desktop, a collapsible rail and path identify the current module. Keep navigation scoped to the existing role. On phones, retain the drawer and bottom navigation. Dashboard totals share one surface, with priority metrics above supporting counts. The application ring shows proportions, with selectable labels giving counts and percentages. Never inject placeholders as data. AI suggestions use named buttons with leading icons. Busy responses have a quiet edge indicator. Keep all controls keyboard accessible.

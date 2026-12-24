@@ -1,3 +1,12 @@
+import {
+  ArrowUpRight as PromptArrow,
+  History as ChatHistory,
+  BookOpenText,
+  CalendarCheck2,
+  ListChecks,
+  FilePenLine,
+  BriefcaseBusiness as HiringIcon,
+} from "lucide-react";
 import { API_ORIGIN } from "./apiOrigin";
 import { memo, useState, useEffect, useRef } from "react";
 import Markdown from "react-markdown";
@@ -325,7 +334,9 @@ export default function Assistant({
           allow_read_tools:
             !!activeOrg &&
             !writing &&
-            /\b(?:operations_brief|company_policy|leave_overview|tasks?|approvals?|priorities|agenda|upcoming meetings?|scheduled interviews?|attendance|leave balance|company polic(?:y|ies))\b/i.test(inputText),
+            /\b(?:operations_brief|company_policy|leave_overview|tasks?|approvals?|priorities|agenda|upcoming meetings?|scheduled interviews?|attendance|leave balance|company polic(?:y|ies))\b/i.test(
+              inputText,
+            ),
         }),
       });
       if (response.status === 401) {
@@ -369,7 +380,9 @@ export default function Assistant({
               );
               if (!ctrl.signal.aborted) {
                 setBrief(result);
-                update("Loaded the latest authorized organization brief below.");
+                update(
+                  "Loaded the latest authorized organization brief below.",
+                );
               }
             } else if (event.tool === "company_policy") {
               await lookupPolicy(inputText, ctrl.signal);
@@ -408,7 +421,10 @@ export default function Assistant({
     <div className="chat">
       <div className="row">
         <h1>Orgix AI</h1>
-        <button onClick={() => go("History")}>Chat history</button>
+        <button className="historyLink" onClick={() => go("History")}>
+          <ChatHistory />
+          Chat history
+        </button>
         <div className="chips" style={{ margin: 0 }}>
           {canRunActions && (
             <button
@@ -508,8 +524,10 @@ export default function Assistant({
         </section>
       ) : !messages.length ? (
         <div className="intro">
-          <Sparkles />
-          <h2>What would you like to work on?</h2>
+          <div className="aiOrbit">
+            <Sparkles aria-hidden="true" />
+          </div>
+          <h2>What can I help with?</h2>
           <p>
             Search approved policies, check live activity or draft an HR
             document.
@@ -517,20 +535,30 @@ export default function Assistant({
           <div className="chips">
             {activeOrg && (
               <button disabled={busy} onClick={() => send("Daily brief")}>
+                <ListChecks />
                 What needs my attention today?
+                <PromptArrow />
               </button>
             )}
             {activeOrg && (
-              <button onClick={() => go("Leave")}>Request leave</button>
+              <button onClick={() => go("Leave")}>
+                <CalendarCheck2 />
+                Request leave
+                <PromptArrow />
+              </button>
             )}
             {activeOrg && (
               <button onClick={() => go("HR Helpdesk")}>
+                <BookOpenText />
                 Search company policies
+                <PromptArrow />
               </button>
             )}
             {canRunActions && (
               <button onClick={() => send("Recruitment brief")}>
+                <HiringIcon />
                 Recruitment brief
+                <PromptArrow />
               </button>
             )}
             {prompts.map((p) => (
@@ -540,13 +568,15 @@ export default function Assistant({
                   p === "Create JD" ? go("Job Description Generator") : send(p)
                 }
               >
+                <FilePenLine />
                 {p}
+                <PromptArrow />
               </button>
             ))}
           </div>
         </div>
       ) : (
-        <div className="thread">
+        <div className="thread" aria-busy={busy}>
           {messages.map((m, i) => (
             <article key={i} className={m.role}>
               <b>{m.role === "user" ? "You" : "Orgix"}</b>

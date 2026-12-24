@@ -34,7 +34,7 @@ const actions = [
     "Job Description Generator",
     "#d97706",
   ],
-  ["Candidate Profile", UserRound, "Profile", "#059669"],
+  ["My HR Profile", UserRound, "Profile", "#059669"],
   [
     "HR Policies",
     BookOpen,

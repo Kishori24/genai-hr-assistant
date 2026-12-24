@@ -32,18 +32,33 @@ function localInput(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
+const ROUND_OPTIONS = [
+  "Screening",
+  "Technical round 1",
+  "Technical round 2",
+  "Hiring manager",
+  "Panel / System design",
+  "Final HR round",
+] as const;
+
+function parseMeetingRound(details: string): { round: string; notes: string } {
+  const m = details.match(/^\[([^\]]{2,40})\]\s*(.*)$/s);
+  return m && (ROUND_OPTIONS as readonly string[]).includes(m[1]) ? { round: m[1].trim(), notes: m[2].trim() } : { round: "", notes: details };
+}
+
 export function InterviewSchedule({ interview }: { interview: CandidateInterview }) {
   const { status, starts_at, duration_minutes, meeting_details } = interview;
+  const { round, notes } = parseMeetingRound(meeting_details);
   return (
     <div className={`job-interview-time ${status}`}>
       <CalendarDays aria-hidden />
       <div>
         <div className="job-interview-actions">
-          <strong>Interview</strong>
+          <strong>{round || "Interview"}</strong>
           <span className={`org-badge ${status === "cancelled" ? "muted" : "ok"}`}>{statusLabels[status]}</span>
         </div>
         <time dateTime={starts_at}>{localTime.format(new Date(starts_at))}</time> · {duration_minutes} min
-        {status === "scheduled" && <div className="rec-desc">{meeting_details}</div>}
+        {status === "scheduled" && <div className="rec-desc">{notes}</div>}
       </div>
     </div>
   );
@@ -51,8 +66,18 @@ export function InterviewSchedule({ interview }: { interview: CandidateInterview
 
 function BookingFields({ panel, current }: { panel: InterviewPanel; current?: StaffInterview }) {
   const assigned = panel.interviewers.find((i) => i.user_id === current?.interviewer_user_id);
+  const parsed = current ? parseMeetingRound(current.meeting_details) : { round: "Technical round 1", notes: "" };
+  const initialRound = (ROUND_OPTIONS as readonly string[]).includes(parsed.round) ? parsed.round : "Technical round 1";
   return (
     <div className="rec-form-grid">
+      <label>
+        Interview round
+        <select name="round" required defaultValue={initialRound}>
+          {ROUND_OPTIONS.map((r) => (
+            <option key={r} value={r}>{r}</option>
+          ))}
+        </select>
+      </label>
       <label>
         Start time ({zone})
         <input type="datetime-local" name="start" required min={localInput(new Date())}
@@ -72,12 +97,12 @@ function BookingFields({ panel, current }: { panel: InterviewPanel; current?: St
         </select>
       </label>
       <label className="rec-span-full">
-        Meeting details shared with the applicant
-        <textarea name="meeting" rows={2} maxLength={500} required defaultValue={current?.meeting_details}
+        Meeting details
+        <textarea name="meeting" rows={2} maxLength={475} required defaultValue={parsed.notes}
           placeholder="Room and address, or an existing meeting link" />
       </label>
       <small className="rec-span-full">
-        The applicant can see this in My Applications. Arrange the meeting and send any invitations separately.
+        Internal schedule record only. Share the meeting link and calendar invitation directly with the candidate and interviewer.
       </small>
     </div>
   );
@@ -199,10 +224,13 @@ export function StaffInterviews({ application, onAccessLost, onRefresh }: {
         setError("Choose a valid future time in your local time zone.");
         return;
       }
+      const round = String(form.get("round") || "").trim();
+      const meeting = String(form.get("meeting") || "").trim();
       body.starts_at = date.toISOString();
       body.duration_minutes = Number(form.get("duration"));
       body.interviewer_user_id = form.get("interviewer");
-      body.meeting_details = form.get("meeting");
+      if (!meeting) throw new Error("Enter meeting details.");
+      body.meeting_details = round ? `[${round}] ${meeting}` : meeting;
     } else if (editing === "complete") {
       const scorecard: Record<string, unknown> = {};
       for (const [key] of rubric) {

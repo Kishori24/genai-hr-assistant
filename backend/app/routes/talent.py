@@ -21,7 +21,8 @@ from app.routes.employee_context import (
     employee_write,
 )
 from app.routes.organizations import STAFF_ROLES, _record_audit
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt
 from sqlalchemy import func
 
@@ -529,3 +530,68 @@ def contact(body: Contact, ctx=Depends(employee_write)):
     )
     db.commit()
     return identity(ctx)
+
+
+@router.post("/extract-pdf")
+def extract_resume_pdf(
+    file: UploadFile = File(...),
+    ctx=Depends(employee_context),
+):
+    """Extract text from a PDF resume in memory for human review; never stores file or calls AI."""
+    import io
+    import re
+
+    from pypdf import PdfReader
+
+    staff(ctx)
+    filename = (file.filename or "").lower()
+    if not filename.endswith(".pdf"):
+        raise HTTPException(415, "Upload a .pdf file.")
+    max_bytes = 5 * 1024 * 1024
+    data = file.file.read(max_bytes + 1)
+    if not data:
+        raise HTTPException(400, "Uploaded PDF is empty.")
+    if len(data) > max_bytes:
+        raise HTTPException(413, "PDF must be 5 MB or smaller.")
+    if not data.startswith(b"%PDF-"):
+        raise HTTPException(415, "Invalid PDF file header.")
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        if reader.is_encrypted:
+            raise HTTPException(422, "Password-protected PDFs are not supported.")
+        total_pages = len(reader.pages)
+        if total_pages == 0:
+            raise HTTPException(422, "PDF contains no pages.")
+        if total_pages > 25:
+            raise HTTPException(422, "PDF exceeds the 25-page limit.")
+        parts = []
+        for page in reader.pages:
+            chunk = page.extract_text() or ""
+            if chunk.strip():
+                parts.append(chunk)
+                if sum(map(len, parts)) > 9000:
+                    break
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(422, "Could not extract text from this PDF.") from None
+
+    raw_text = "\n\n".join(parts)
+    # Strip non-printable control characters except tab and newline.
+    cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", raw_text)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+    if not cleaned:
+        raise HTTPException(
+            422,
+            "No selectable text found in this PDF. Upload a text-based PDF or paste redacted text.",
+        )
+    max_chars = 9000
+    truncated = len(cleaned) > max_chars
+    return JSONResponse(
+        content={
+            "text": cleaned[:max_chars],
+            "pages": total_pages,
+            "truncated": truncated,
+        },
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )

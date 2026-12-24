@@ -228,3 +228,106 @@ def test_revoked_membership_invalidates_session(client, monkeypatch):
         db.commit()
     for url in (AUTH + "/me", ORG, ORG + "/" + org["id"] + "/talent/pipeline"):
         assert client.get(url, headers=owner).status_code == 403
+
+
+def test_tool_event_accepts_empty_groq_args():
+    import pytest
+    from app.routes.workspace import _tool_event
+
+    for raw in ("", "   ", "null", "{}", " {} "):
+        assert _tool_event("operations_brief", raw) == {"tool": "operations_brief"}
+    for bad_name, bad_args in (
+        ("delete_all", "{}"),
+        ("operations_brief", '{"extra": 1}'),
+        ("operations_brief", "[]"),
+    ):
+        with pytest.raises(ValueError):
+            _tool_event(bad_name, bad_args)
+
+
+def _minimal_pdf_bytes(text: str) -> bytes:
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode("latin-1")
+    objs = [
+        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        f"4 0 obj << /Length {len(stream)} >> stream\n".encode("ascii")
+        + stream
+        + b"\nendstream endobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objs:
+        offsets.append(len(out))
+        out.extend(obj)
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(offsets)}\n".encode("ascii"))
+    out.extend(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.extend(
+        f"trailer << /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode(
+            "ascii"
+        )
+    )
+    return bytes(out)
+
+
+def test_extract_resume_pdf_security_and_text(client, monkeypatch):
+    org, owner, _ = setup(client, monkeypatch, "pdf-owner@example.org")
+    url = f"{ORG}/{org['id']}/talent/extract-pdf"
+
+    # Non-PDF extension rejected (415)
+    bad_ext = client.post(
+        url, headers=owner, files={"file": ("resume.txt", b"hello", "text/plain")}
+    )
+    assert bad_ext.status_code == 415
+
+    # Fake PDF magic bytes rejected (415)
+    bad_magic = client.post(
+        url,
+        headers=owner,
+        files={"file": ("resume.pdf", b"not-a-pdf", "application/pdf")},
+    )
+    assert bad_magic.status_code == 415
+
+    # Real synthetic PDF extracted cleanly in memory with hardened headers
+    pdf = _minimal_pdf_bytes("Java Spring Boot SQL developer 4 years experience")
+    ok = client.post(
+        url, headers=owner, files={"file": ("resume.pdf", pdf, "application/pdf")}
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.headers["cache-control"] == "no-store"
+    assert ok.headers["x-content-type-options"] == "nosniff"
+    data = ok.json()
+    assert data["pages"] == 1
+    assert data["truncated"] is False
+    assert "Java Spring Boot SQL" in data["text"]
+    assert "4 years experience" in data["text"]
+
+    # Non-staff employee forbidden (403)
+    _, outsider, _ = setup(client, monkeypatch, "other-pdf@example.org")
+    assert client.post(
+        url, headers=outsider, files={"file": ("cv.pdf", pdf)}
+    ).status_code in (403, 404)
+    actions = f"{ORG}/{org['id']}/ai/actions"
+    plan = client.post(
+        actions + "/plan",
+        headers=owner,
+        json={"instruction": "Invite pdf-emp@example.org as employee"},
+    )
+    assert plan.status_code == 201
+    inv = client.post(
+        actions + "/" + plan.json()["id"] + "/confirm",
+        headers=owner,
+        json={"idempotency_key": str(uuid.uuid4())},
+    )
+    assert inv.status_code == 200
+    _, emp, _ = setup(
+        client, monkeypatch, "pdf-emp@example.org", token=inv.json()["invite_code"]
+    )
+    denied = client.post(
+        url, headers=emp, files={"file": ("resume.pdf", pdf, "application/pdf")}
+    )
+    assert denied.status_code == 403

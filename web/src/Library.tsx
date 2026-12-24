@@ -119,7 +119,7 @@ export function Profile() {
   return (
     <>
       <div className="row">
-        <h1>Candidate profile</h1>
+        <h1>HR profile</h1>
         <b>{pct}% complete</b>
       </div>
       <progress max={100} value={pct} />

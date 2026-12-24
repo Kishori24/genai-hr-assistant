@@ -326,6 +326,7 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
     setPendingInviteToken('')
     setPendingApplicationTarget(null)
     setInitialWorkspacePage('')
+    setMode('login')
     setNotice('')
   }
 

@@ -22,6 +22,13 @@ export default function OfferPanel({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, toggle] = useState(false);
+  const [previewDraft, setPreviewDraft] = useState<{
+    terms: string;
+    respond_by: string;
+    starts_on: string;
+  } | null>(null);
+  const [linkNotice, setLinkNotice] = useState("");
+  const [linkFallback, setLinkFallback] = useState("");
   const admin = staff && ["owner", "admin"].includes(activeOrg?.role || "");
   const url =
     (staff
@@ -53,6 +60,9 @@ export default function OfferPanel({
         saved = true;
       }
       setData(await api(url));
+      setLinkFallback("");
+      setLinkNotice("");
+      setPreviewDraft(null);
     } catch (e) {
       const status = (e as { status?: number }).status;
       if (saved || status === 403 || status === 404) setData(null);
@@ -72,6 +82,9 @@ export default function OfferPanel({
           toggle(!open);
           setData(null);
           setError("");
+          setPreviewDraft(null);
+          setLinkNotice("");
+          setLinkFallback("");
           if (!open) void run();
         }}
       >
@@ -88,6 +101,18 @@ export default function OfferPanel({
           </button>
           {busy && <small role="status">Checking offer...</small>}
           {error && <p role="alert">{error}</p>}
+          {linkNotice && <p role="status">{linkNotice}</p>}
+          {linkFallback && (
+            <label className="rec-span-full">
+              Private response link (copy manually; expires in 24 hours)
+              <input
+                type="text"
+                readOnly
+                value={linkFallback}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            </label>
+          )}
           {data && !row && !staff && (
             <p>No offer available for this application.</p>
           )}
@@ -157,19 +182,30 @@ export default function OfferPanel({
                         )
                       )
                         return;
+                      setError("");
+                      setLinkNotice("");
+                      setLinkFallback("");
                       try {
                         const result = await api(url + "/response-link", {
                           expected_revision: row.revision,
                         });
-                        await navigator.clipboard.writeText(
-                          location.origin + "/#offer=" + result.token,
-                        );
-                        alert(
-                          "Private link copied. It expires after 24 hours or when the offer changes.",
-                        );
-                      } catch {
+                        const shareUrl =
+                          location.origin + "/#offer=" + result.token;
+                        try {
+                          await navigator.clipboard.writeText(shareUrl);
+                          setLinkNotice(
+                            "Private link copied. It expires after 24 hours or when the offer changes.",
+                          );
+                        } catch {
+                          setLinkFallback(shareUrl);
+                          setLinkNotice(
+                            "Clipboard blocked. Copy the private response link below.",
+                          );
+                        }
+                      } catch (err) {
                         setError(
-                          "Unable to copy the private response link. Check clipboard access and refresh.",
+                          "Unable to create the private response link. " +
+                            errorText(err),
                         );
                       }
                     }}
@@ -203,6 +239,7 @@ export default function OfferPanel({
             data &&
             (!row || ["returned", "withdrawn"].includes(row.status)) && (
               <form
+                onChange={() => setPreviewDraft(null)}
                 className="rec-form"
                 key={row?.revision ?? 0}
                 onSubmit={(e) => {
@@ -246,9 +283,52 @@ export default function OfferPanel({
                     />
                   </label>
                 </div>
-                <button disabled={busy} className="solid">
-                  Submit offer for review
-                </button>
+                <div className="chips">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={(e) => {
+                      if (previewDraft) {
+                        setPreviewDraft(null);
+                        return;
+                      }
+                      const formEl = e.currentTarget.form;
+                      if (!formEl?.reportValidity()) return;
+                      const fd = new FormData(formEl);
+                      setPreviewDraft({
+                        terms: String(fd.get("terms") || ""),
+                        respond_by: String(fd.get("respond_by") || ""),
+                        starts_on: String(fd.get("starts_on") || ""),
+                      });
+                    }}
+                  >
+                    {previewDraft ? "Hide preview" : "Preview offer"}
+                  </button>
+                  <button disabled={busy} className="solid">
+                    Submit offer for review
+                  </button>
+                </div>
+                {previewDraft && (
+                  <section
+                    aria-label="Offer draft preview"
+                    className="org-plan-card"
+                  >
+                    <strong>Offer preview (draft — not submitted yet)</strong>
+                    <p>
+                      Respond by {previewDraft.respond_by || "not set"} (UTC) ·
+                      Start {previewDraft.starts_on || "not set"}
+                    </p>
+                    <p
+                      style={{
+                        whiteSpace: "pre-wrap",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {previewDraft.terms ||
+                        "Enter employment terms to preview."}
+                    </p>
+                  </section>
+                )}
               </form>
             )}
         </>

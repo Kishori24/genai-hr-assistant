@@ -195,7 +195,8 @@ def test_read_tool_contract():
     }
     for t in tools:
         name = t["function"]["name"]
-        assert workspace_routes._tool_event(name, "{}") == {"tool": name}
+        for raw in ("{}", "", "null"):
+            assert workspace_routes._tool_event(name, raw) == {"tool": name}
         with pytest.raises(ValueError):
             workspace_routes._tool_event(name, '{"organization_id":"other"}')
     with pytest.raises(ValueError):

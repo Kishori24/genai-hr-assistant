@@ -238,7 +238,11 @@ def _read_tools(provider=None):
 
 
 def _tool_event(name, arguments):
-    if name not in READ_TOOLS or len(arguments) > 128 or json.loads(arguments) != {}:
+    raw = (arguments or "").strip()
+    if len(raw) > 128 or name not in READ_TOOLS:
+        raise ValueError("Unrecognized tool or extra arguments")
+    parsed = {} if raw in ("", "null") else json.loads(raw)
+    if parsed != {}:
         raise ValueError("Unrecognized tool or extra arguments")
     return {"tool": name}
 
@@ -793,6 +797,7 @@ async def chat(
             )
             name = arguments = ""
             finished = False
+            reason = None
             async with stream:
                 async for part in stream:
                     if not part.choices:
@@ -813,7 +818,12 @@ async def chat(
                         finished = True
                     elif reason in ("length", "content_filter"):
                         raise ValueError("Incomplete response")
-            if finished:
+            if finished or (
+                reason == "stop"
+                and name
+                and name in READ_TOOLS
+                and (arguments or "").strip() in ("", "{}", "null")
+            ):
                 yield _tool_event(name, arguments)
             elif name or arguments:
                 raise ValueError("Incomplete tool")

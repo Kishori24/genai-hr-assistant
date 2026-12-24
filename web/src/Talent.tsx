@@ -598,7 +598,9 @@ export default function Talent({ view }: { view: string }) {
             {current.minimum != null && " / " + current.minimum + " minimum"} ·
             Verify role relevance
           </p>
-          {view === "Resume Analyzer" && <Evidence id={current.id} />}
+          {view === "Resume Analyzer" && (
+            <Evidence key={org.id + ":" + current.id} id={current.id} />
+          )}
           {current.rounds.map((r, i) => (
             <details key={i}>
               <summary>
@@ -705,6 +707,7 @@ export default function Talent({ view }: { view: string }) {
 
 function Evidence({ id }: { id: string }) {
   const { activeOrg, api } = useSpace();
+  const [authorized, authorize] = useState(false);
   const [text, set] = useState(""),
     [quotes, show] = useState<{ quote: string; category: string }[]>([]),
     [notice, report] = useState(""),
@@ -746,17 +749,79 @@ function Evidence({ id }: { id: string }) {
       </p>
       <input
         type="file"
-        accept=".txt"
+        accept=".pdf,.txt"
         disabled={busy}
         onChange={async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
-          if (file.size > 36000 || !file.name.toLowerCase().endsWith(".txt")) {
-            report("Use a short plain text resume.");
+          authorize(false);
+          set("");
+          show([]);
+          report("");
+          e.currentTarget.value = "";
+          const lower = file.name.toLowerCase();
+          if (lower.endsWith(".pdf")) {
+            if (file.size > 5 * 1024 * 1024) {
+              report("PDF must be 5 MB or smaller.");
+              return;
+            }
+            wait(true);
+            report("Extracting text from PDF for review...");
+            show([]);
+            try {
+              const form = new FormData();
+              form.append("file", file);
+              const { API_ORIGIN } = await import("./apiOrigin");
+              const res = await fetch(
+                API_ORIGIN +
+                  "/api/v1/organizations/" +
+                  activeOrg!.id +
+                  "/talent/extract-pdf",
+                {
+                  method: "POST",
+                  headers: {
+                    Authorization:
+                      "Bearer " + (localStorage.getItem("hr_token") || ""),
+                  },
+                  body: form,
+                },
+              );
+              const payload = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                throw new Error(
+                  payload?.detail || "Could not extract text from PDF.",
+                );
+              }
+              set(String(payload.text || ""));
+              report(
+                `Extracted ${payload.pages} page${payload.pages === 1 ? "" : "s"} in memory (not stored).${payload.truncated ? " Truncated to 9,000 characters." : ""} Review and remove personal details before authorizing AI evidence extraction.`,
+              );
+            } catch (err) {
+              report(errorText(err));
+            } finally {
+              wait(false);
+            }
             return;
           }
-          set(await file.text());
+          if (file.size > 36000 || !lower.endsWith(".txt")) {
+            report(
+              "Upload a text-based .pdf (up to 5 MB) or .txt resume (up to 36 KB).",
+            );
+            return;
+          }
+          wait(true);
+          try {
+            set((await file.text()).slice(0, 9000));
+          } catch {
+            report("Unable to read file.");
+            return;
+          } finally {
+            wait(false);
+          }
           show([]);
+          report(
+            "Loaded plain text resume. Review and remove personal details before extraction.",
+          );
         }}
       />
       <textarea
@@ -768,15 +833,23 @@ function Evidence({ id }: { id: string }) {
         disabled={busy}
         value={text}
         onChange={(e) => {
+          authorize(false);
           set(e.target.value);
           show([]);
         }}
       />
       <label>
-        <input type="checkbox" required /> Authorized for external processing
+        <input
+          checked={authorized}
+          onChange={(e) => authorize(e.target.checked)}
+          type="checkbox"
+          required
+          disabled={busy}
+        />{" "}
+        Authorized for external processing
       </label>
       <button disabled={busy} className="solid">
-        {busy ? "Extracting?" : "Extract evidence"}
+        {busy ? "Extracting..." : "Extract evidence"}
       </button>
       <p role="status">{notice}</p>
       {quotes.map((q, i) => (

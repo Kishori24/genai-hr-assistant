@@ -16,6 +16,7 @@ aiofiles==25.1.0
 cryptography==51.0.1
 python-multipart==0.0.37
 tzdata==2026.6
+pypdf==7.4.2
 
 # Backend test suite
 httpx==0.28.1

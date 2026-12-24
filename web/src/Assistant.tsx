@@ -367,10 +367,16 @@ export default function Assistant({
               const result = await api(
                 "/organizations/" + activeOrg.id + "/operations/brief",
               );
-              if (!ctrl.signal.aborted) setBrief(result);
+              if (!ctrl.signal.aborted) {
+                setBrief(result);
+                update("Loaded the latest authorized organization brief below.");
+              }
             } else if (event.tool === "company_policy") {
               await lookupPolicy(inputText, ctrl.signal);
+              if (!ctrl.signal.aborted)
+                update("Checked published company policies below.");
             } else if (event.tool === "leave_overview") {
+              update("Opened Leave Management for your balance and approvals.");
               go("Leave");
             } else throw Error("Unsupported read operation.");
             return;

@@ -37,3 +37,6 @@ Use Inter Variable for the workspace, tabular numerals for data, and the existin
 - Chat uses right-aligned tinted user messages and neutral assistant responses. Keep the composer anchored on phones. Never animate each token. Keep conversation history and authorized actions explicit.
 - Use 160–190ms transitions, visible focus and reduced-motion overrides. Distinguish empty, filtered, loading and error states. Keep form labels visible. Use 16px inputs on phones.
 - Check 390px, 820px and desktop widths. Aim for WCAG AA text contrast. Verify content-heavy and empty states without changing authorization, data or API contracts.
+
+## Workspace entrance
+The [reference site](https://orgixapp.com/) informed the dark hero and strong type contrast. Orgix uses its own orbit motif, evergreen #092720 background, mint #A4EDCC emphasis and a warm white sign-in surface. Use the showcase for descriptive workflow steps only. Keep public content independent of private records. Below 811px the sign-in form comes first.

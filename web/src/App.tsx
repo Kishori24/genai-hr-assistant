@@ -1,5 +1,6 @@
 import { API_ORIGIN } from "./apiOrigin";
 import Workspace from './Workspace'
+import Showcase from './Showcase'
 import { FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { PendingApplicationTarget } from './shared'
 
@@ -485,18 +486,13 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
       if(e instanceof ApiError && e.status===404 && path.startsWith('/workspace'))throw Error('This feature is unavailable on this server.')
       throw e}
     }}/>
-  return <main className="shell">
+  return <main className="shell portal">
     <header className="topbar">
       <a className="brand" href="#"><img className="brand-icon" src="/favicon.svg" alt="" /> Orgix <small>HR INTELLIGENCE</small></a>
       <span className="top-right">PEOPLE OPERATIONS</span>
     </header>
     <section className="hero">
-      <div className="hero-copy">
-        <p className="eyebrow">ORGANIZATION WORKSPACE</p>
-        <h1>Make room for<br /><em>better work.</em></h1>
-        <p className="lede">One secure workspace for hiring teams and employees. Coordinate interviews, manage offers and support your workforce.</p>
-        <div className="workline"><span>Recruitment</span><span>People operations</span><span>Orgix AI</span></div>
-      </div>
+      <Showcase />
       <div className="panel">
         {showReset ? <>
           <div className="panel-head"><div><span className="step">ACCOUNT RECOVERY</span><h2>Choose a new password.</h2><p>Enter a new password for your Orgix account. Existing sessions will be signed out.</p></div><div className="spark">✧</div></div>

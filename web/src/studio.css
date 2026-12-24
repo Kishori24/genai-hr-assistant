@@ -643,3 +643,305 @@ body:has(.shell) {
 .shell .top-right {
   letter-spacing: 0.1em;
 }
+
+/* Public entrance only. Keep recovery and invitation forms in the same panel. */
+main.shell.portal {
+  --mint: #a4edcc;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  position: relative;
+  background: #092720;
+  color: #fafbf5;
+  min-height: 100svh;
+  max-width: none;
+  overflow: clip;
+  padding: 0 max(5vw, (100vw - 1240px)/2);
+  font-family: "Inter Variable", sans-serif;
+}
+.portal::before,
+.portal::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 76vw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  right: -19vw;
+  top: -18vw;
+  border: 1px solid #a6e0bf21;
+  box-shadow:
+    0 0 0 65px #a6e0bf08,
+    0 0 0 130px #a6e0bf06,
+    0 0 0 195px #a6e0bf05;
+}
+.portal::after {
+  width: 30vw;
+  right: auto;
+  top: auto;
+  left: -20vw;
+  bottom: -24vw;
+}
+.portal .topbar,
+.portal footer {
+  border-color: #dff3e327;
+  flex-shrink: 0;
+}
+.portal .topbar {
+  height: 82px;
+}
+.portal .brand {
+  color: white;
+  font-size: 26px;
+  letter-spacing: -0.06em;
+}
+.portal .brand-icon {
+  width: 38px;
+  height: 38px;
+}
+.portal .brand small,
+.portal .top-right,
+.portal footer,
+.portal footer b {
+  color: #b3cfc1;
+}
+.portal .top-right {
+  font-weight: 550;
+  letter-spacing: 0.18em;
+  font-size: 10px;
+}
+.portal .hero {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 435px);
+  align-items: center;
+  gap: 6%;
+  padding: 52px 0;
+}
+.portal .showcase {
+  min-width: 0;
+}
+.portal .overline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 610;
+  color: #f5c28e;
+}
+.portal .overline:before {
+  content: "";
+  width: 32px;
+  height: 2px;
+  background: currentColor;
+}
+.portal .showcase h1 {
+  font:
+    600 clamp(52px, 6.25vw, 94px)/1.04 "Inter Variable",
+    sans-serif;
+  color: #f9fbf5;
+  letter-spacing: -0.073em;
+  margin: 26px 0 38px;
+}
+.portal .showcase h1 em {
+  font:
+    italic 600 1em/1 "Playfair Display",
+    Georgia,
+    serif;
+  color: var(--mint);
+  letter-spacing: -0.057em;
+}
+.journeys {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.journeys button {
+  font:
+    550 13px "Inter Variable",
+    sans-serif;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 30px;
+  border: 1px solid #ffffff30;
+  background: transparent;
+  color: #d9e8e0;
+  cursor: pointer;
+}
+.journeys button:hover {
+  background: #ffffff12;
+}
+.journeys button[aria-pressed="true"] {
+  background: #d5f5df;
+  color: #103b2e;
+  border-color: transparent;
+}
+.portal .journeys button:focus-visible {
+  outline-color: #ffca94;
+}
+.journey {
+  max-width: 510px;
+}
+.journey p {
+  font-size: 16px;
+  line-height: 1.65;
+  color: #c6dcd1;
+  margin: 20px 0 28px;
+  min-height: 3.3em;
+  text-wrap: pretty;
+}
+.journey ol {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0;
+  list-style: none;
+  margin: 0 0 0 -16px;
+}
+.journey li {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: #c5dcd0;
+  font-size: 12px;
+  font-weight: 500;
+  position: relative;
+}
+.journey li span {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  color: var(--mint);
+  border-radius: 15px;
+  background: #173e33;
+  border: 1px solid #376054;
+}
+.journey li:last-child span {
+  color: #ffca94;
+  background: #3b392b;
+  border-color: #78603f;
+}
+.journey .connector {
+  position: absolute;
+  left: 100%;
+  top: 15px;
+  color: #87ae9d;
+  transform: translateX(-50%);
+}
+.portal .panel {
+  width: 100%;
+  min-width: 0;
+  background: #fffefa;
+  color: #17382d;
+  padding: clamp(26px, 3vw, 42px);
+  box-shadow: 0 24px 75px #00110e40;
+  border: 0;
+  border-radius: 22px;
+}
+.portal .panel-head h2 {
+  font-family: "Inter Variable", sans-serif;
+  font-size: 28px;
+  letter-spacing: -0.045em;
+  font-weight: 660;
+}
+.portal .panel label {
+  letter-spacing: 0.075em;
+}
+.portal .panel input {
+  background: #fff;
+  padding: 13px;
+  border-radius: 9px;
+  border: 1px solid #c6d3ca;
+}
+.portal .panel .primary {
+  min-height: 48px;
+  font-size: 15px;
+}
+.portal .panel .secure {
+  letter-spacing: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journey {
+    animation: arrive 0.22s ease-out;
+  }
+  .journeys button {
+    transition:
+      background 0.16s,
+      color 0.16s;
+  }
+}
+@media (max-width: 980px) {
+  .portal .hero {
+    gap: 4%;
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .journeys button {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .journey p {
+    font-size: 14px;
+  }
+  .journey li {
+    font-size: 11px;
+  }
+}
+@media (max-width: 810px) {
+  .portal .hero {
+    grid-template-columns: 100%;
+    gap: 32px;
+    padding: 30px 0;
+  }
+  .portal .panel,
+  .portal .showcase {
+    max-width: 480px;
+    justify-self: center;
+  }
+  .portal .panel {
+    grid-row: 1;
+    padding: 26px 22px;
+  }
+  .portal .panel input {
+    font-size: 16px;
+  }
+  .portal .topbar {
+    height: 68px;
+  }
+  .portal .top-right,
+  .portal .overline {
+    display: none;
+  }
+  .portal .showcase h1 {
+    font-size: clamp(36px, 10vw, 52px);
+    margin: 0 0 24px;
+  }
+  .portal .showcase {
+    width: 100%;
+    padding: 8px 0 18px;
+  }
+  .journey ol {
+    margin: 0;
+  }
+  .journeys button {
+    padding: 10px 9px;
+    gap: 5px;
+  }
+  .portal footer {
+    font-size: 8px;
+    letter-spacing: 0.06em;
+  }
+}
+@media (max-width: 370px) {
+  .journeys button svg {
+    display: none;
+  }
+  .journey li {
+    font-size: 10px;
+  }
+}

@@ -69,6 +69,7 @@ const Governance = lazy(() => import("./Governance"));
 import Helpdesk from "./Helpdesk";
 import "./workspace.css";
 import "./enterprise.css";
+import "./studio.css";
 const Assistant = lazy(() => import("./Assistant"));
 const Assignments = lazy(() => import("./Assignments"));
 const Payroll = lazy(() => import("./Payroll"));
@@ -698,7 +699,7 @@ export default function Workspace(props: Props) {
               <Search />
               <input
                 id="finder"
-                placeholder="Search workspace…"
+                aria-label="Search workspace" placeholder="Search"
                 value={query}
                 onFocus={() => toggle("search")}
                 onChange={(e) => {

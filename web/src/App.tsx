@@ -488,14 +488,14 @@ export default function App({ initialReset, initialInvite }: { initialReset?: Re
   return <main className="shell">
     <header className="topbar">
       <a className="brand" href="#"><img className="brand-icon" src="/favicon.svg" alt="" /> Orgix <small>HR INTELLIGENCE</small></a>
-      <span className="top-right">HIRE SMARTER. MANAGE EFFORTLESSLY. WORK HUMANLY. <i>✦</i></span>
+      <span className="top-right">PEOPLE OPERATIONS</span>
     </header>
     <section className="hero">
       <div className="hero-copy">
-        <p className="eyebrow">ORGIX <span>•</span> HIRE SMARTER. MANAGE EFFORTLESSLY. WORK HUMANLY.</p>
+        <p className="eyebrow">ORGANIZATION WORKSPACE</p>
         <h1>Make room for<br /><em>better work.</em></h1>
         <p className="lede">One secure workspace for hiring teams and employees. Coordinate interviews, manage offers and support your workforce.</p>
-        <div className="metrics"><div><b>01</b><small>ORG WORKSPACE</small></div><div><b>AI</b><small>AUDITED ACTIONS</small></div><div><b>∞</b><small>ROOM TO GROW</small></div></div>
+        <div className="workline"><span>Recruitment</span><span>People operations</span><span>Orgix AI</span></div>
       </div>
       <div className="panel">
         {showReset ? <>

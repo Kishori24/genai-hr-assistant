@@ -8,6 +8,12 @@ import {
   Users,
   CalendarDays,
   Clock3,
+  ClipboardCheck,
+  MessageSquareText,
+  Scale,
+  FileCheck2,
+  UserPlus,
+  Timer,
 } from "lucide-react";
 import { useSpace, isStaffRole, errorText } from "./shared";
 import { ProfessionalProfile } from "./Organization";
@@ -58,24 +64,63 @@ function Bars({
   data: Record<string, number>;
   choose?: (x: string) => void;
 }) {
+  const rows = Object.entries(data);
+  const total = rows.reduce((sum, [, n]) => sum + n, 0);
+  const peak = Math.max(1, ...Object.values(data));
   return (
-    <section className="box">
-      <h2>{title}</h2>
-      {!Object.keys(data).length && <p>No records yet</p>}
-      {Object.entries(data).map(([s, n]) => (
-        <button
-          key={s}
-          className="hbar"
-          disabled={!choose}
-          onClick={() => choose?.(s)}
-        >
-          <span>{readable(s)}</span>
-          <progress value={n} max={Math.max(...Object.values(data), 1)} />
-          <b>{n}</b>
-        </button>
-      ))}
+    <section className="box distribution">
+      <div className="row">
+        <h2>{title}</h2>
+        <strong>{total}</strong>
+      </div>
+      {!total && (
+        <p className="quiet">
+          {choose
+            ? "Application stages will appear here when candidates are added."
+            : "No open positions by department."}
+        </p>
+      )}
+      {!!total && choose && (
+        <div className="composition" aria-hidden="true">
+          {rows.map(
+            ([label, n], i) =>
+              n > 0 && (
+                <i key={label} style={{ flex: n, background: stageColor(i) }} />
+              ),
+          )}
+        </div>
+      )}
+      {!!total &&
+        rows.map(([s, n], i) => {
+          const label = (
+            <>
+              <span>
+                {choose && <i style={{ background: stageColor(i) }} />}
+                {readable(s)}
+              </span>
+              {choose ? (
+                <small>{Math.round((100 * n) / total)}%</small>
+              ) : (
+                <progress aria-label={s} value={n} max={peak} />
+              )}
+              <b>{n}</b>
+            </>
+          );
+          return choose ? (
+            <button key={s} className="hbar" onClick={() => choose(s)}>
+              {label}
+            </button>
+          ) : (
+            <div key={s} className="hbar">
+              {label}
+            </div>
+          );
+        })}
     </section>
   );
+}
+function stageColor(i: number) {
+  return ["var(--accent)", "var(--copper)", "var(--iris)", "var(--sub)"][i % 4];
 }
 export default function Talent({ view }: { view: string }) {
   const { activeOrg, api, go, ask, user } = useSpace();
@@ -202,7 +247,7 @@ export default function Talent({ view }: { view: string }) {
     return (
       <div className="talent">
         {header}
-        <section className="box person">
+        <section className="box person profileBand">
           {identity.photo ? (
             <img
               src={identity.photo}
@@ -455,11 +500,24 @@ export default function Talent({ view }: { view: string }) {
       {notice && <p role="status">{notice}</p>}
       {dashboard && (
         <>
-          <div className="statgrid">
+          <div
+            className="statgrid"
+            role="group"
+            aria-label="Recruitment overview"
+          >
             {Object.entries(data.metrics).map(([k, v], i) => {
-              const Icon = [BriefcaseBusiness, Users, Clock3, CalendarDays][
-                i % 4
-              ];
+              const Icon = [
+                BriefcaseBusiness,
+                Users,
+                Clock3,
+                CalendarDays,
+                ClipboardCheck,
+                MessageSquareText,
+                Scale,
+                FileCheck2,
+                UserPlus,
+                Timer,
+              ][i % 10];
               return (
                 <button
                   className="box stat"
@@ -492,7 +550,12 @@ export default function Talent({ view }: { view: string }) {
             <Bars
               title="Applications by stage"
               data={data.stages}
-              choose={search}
+              choose={(stage) => {
+                search(stage);
+                document
+                  .getElementById("candidate-list")
+                  ?.scrollIntoView({ block: "start" });
+              }}
             />
             <Bars
               title="Open headcount by department"
@@ -501,7 +564,7 @@ export default function Talent({ view }: { view: string }) {
           </div>
         </>
       )}
-      <section className="box">
+      <section id="candidate-list" className="box">
         <div className="row">
           <h2>
             {dashboard ? "Recent applications" : "Candidate records"} ·{" "}
@@ -516,7 +579,18 @@ export default function Talent({ view }: { view: string }) {
             />
           </label>
         </div>
-        {!items.length && <p>No matching applications in this organization.</p>}
+        {query && (
+          <button className="link" onClick={() => search("")}>
+            Clear filter
+          </button>
+        )}
+        {!items.length && (
+          <p className="quiet">
+            {query
+              ? "No applications match this search."
+              : "No applications yet. Add candidates to a published opening to start tracking their progress."}
+          </p>
+        )}
         {items.slice(0, dashboard ? 6 : undefined).map((a) => (
           <button
             key={a.id}
@@ -529,9 +603,12 @@ export default function Talent({ view }: { view: string }) {
                 ?.scrollIntoView({ block: "center" });
             }}
           >
-            <b>{a.name}</b>
+            <b>
+              <i aria-hidden="true">{a.name[0]}</i>
+              {a.name}
+            </b>
             <span>{a.job}</span>
-            <span>{readable(a.offer || a.status)}</span>
+            <span className="stagePill">{readable(a.offer || a.status)}</span>
             <small>{date(a.updated)}</small>
           </button>
         ))}
